@@ -166,13 +166,15 @@ try {
   const summary = payload(ok(await call(session, 'workbench')));
   assert.equal(summary.capabilities.remotePolicyControl, true);
   assert.equal(summary.capabilities.credentialContentFilter, false);
-  // The old session did not acquire writer when its controls were denied.
+  // Project authorization is shared across conversations authenticated to this installation.
   const full = payload(ok(await setPolicy(session, 'full', false)));
   assert.equal(full.policy.mode, 'full');
   assert.equal(full.policy.workspaceOnly, false);
-  denied(await setPolicy(reader, 'ask', true), /WRITER_REQUIRED/);
+  const readerPolicy = payload(ok(await setPolicy(reader, 'ask', true)));
+  assert.equal(readerPolicy.policy.mode, 'ask', 'a second conversation can control its project under the same authenticated owner');
   denied(await setPolicy(session, 'ask', true, { expected_revision: full.previous_policy.revision }), /POLICY_CHANGED/);
   denied(await setPolicy(session, 'ask', true, { task_id: 'another-task' }), /only changes the currently bound task/);
+  ok(await setPolicy(session, 'full', false));
   const seed = [
     "import fs from 'node:fs';",
     "import { scryptSync } from 'node:crypto';",
@@ -202,7 +204,7 @@ try {
   denied(await call(session, 'workbench_control', { action: 'target', workspace_path: projectB }), /AGENT_TARGET_BUSY/);
   assert.equal((await view(workspace.id)).writer.sessionId, session);
   assert.equal((await request('/api/workbench')).workspaces.length, 1, 'busy target creates no workspace');
-  denied(await call(reader, 'write_file', { path: 'second-writer.txt', content: 'no' }), /WRITER_REQUIRED/);
+  ok(await call(reader, 'write_file', { path: 'second-writer.txt', content: 'authorized same owner' }));
   assert.equal(payload(ok(await call(session, 'process_output', { id: job.id, cursor: job.cursor, wait_ms: 0 }))).data.running, true);
   ok(await call(session, 'stop_process', { id: job.id }));
   const previewPort = await freePort();

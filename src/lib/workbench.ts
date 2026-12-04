@@ -4,7 +4,7 @@ import path from "node:path";
 import { spawn, spawnSync } from "node:child_process";
 import { randomUUID, createHash } from "node:crypto";
 import { EventEmitter } from "node:events";
-import { childEnvironment, executionContext } from "./workbench-context.js";
+import { childEnvironment, executionContext, mcpPrincipalContext } from "./workbench-context.js";
 import { validatePath } from "./path-security.js";
 import { applyUnifiedPatchToText, buildSimpleDiff, isMultiFilePatch, parseMultiFilePatch } from "./patch.js";
 import { gitApprovalFingerprint } from "./git-approval.js";
@@ -47,6 +47,8 @@ export interface Workspace {
   experience: ExperienceMode;
   basicTaskId?: string;
   writer?: WriterLease;
+  /** SHA-256 hashes of trusted local-owner identities authorized for this project. */
+  authorizedPrincipalHashes?: string[];
 }
 export type WorkspaceAvailability = "ready" | "missing" | "unavailable";
 export interface TaskExecution {
@@ -234,7 +236,7 @@ export interface PermissionDecision {
   preset: PermissionMode;
 }
 export interface Operation {
-  id: string; taskId: string; sessionId?: string; changeSetId?: string; reviewRunId?: string; tool: string; args: Args; createdAt: string; expiresAt: number;
+  id: string; taskId: string; sessionId?: string; principalHash?: string; changeSetId?: string; reviewRunId?: string; tool: string; args: Args; createdAt: string; expiresAt: number;
   policyRevision: number; status: "pending" | "running" | "completed" | "failed" | "denied" | "expired" | "interrupted";
   changes: Change[]; error?: string; result?: unknown;
   media?: OperationMedia;
@@ -458,6 +460,7 @@ function createWorkspaceRecord(root: string, name?: string, createdAt = new Date
     createdAt,
     lastOpenedAt: createdAt,
     experience: defaultExperience(),
+    authorizedPrincipalHashes: [],
   };
   state.workspaces.push(workspace);
   return workspace;
@@ -590,6 +593,7 @@ async function normalizeLoadedState(raw: any): Promise<State> {
     // This is display metadata only; never rewrite an explicit normal name.
     for (const workspace of next.workspaces) {
       workspace.experience ??= "advanced";
+      workspace.authorizedPrincipalHashes ??= [];
       if (/^[A-Za-z]:[\\/]?$/.test(String(workspace.name || "").trim())) {
         workspace.name = workspaceNameFromPath(workspace.path);
       }
@@ -1757,6 +1761,13 @@ function experienceBindingIsLive(binding: AgentBinding, sessions?: AgentSessionS
 
 function experienceView(workspace: Workspace, sessions?: AgentSessionSnapshot[]) {
   const defaultTask = basicTask(workspace);
+  const authorizedPrincipalHashes = workspace.authorizedPrincipalHashes ?? [];
+  const currentPrincipal = mcpPrincipalContext.getStore();
+  const currentPrincipalHash = currentPrincipal
+    ? createHash("sha256").update(currentPrincipal).digest("hex")
+    : undefined;
+  const currentPrincipalAuthorized = Boolean(currentPrincipalHash && authorizedPrincipalHashes.includes(currentPrincipalHash));
+  const currentPrincipalCanWrite = currentPrincipalAuthorized || Boolean(currentPrincipalHash && authorizedPrincipalHashes.length === 0);
   const tasks = state.tasks.filter(task => task.workspaceId === workspace.id);
   const ids = new Set(tasks.map(task => task.id));
   const blockers: Array<{ taskId?: string; message: string }> = [];
@@ -1786,7 +1797,13 @@ function experienceView(workspace: Workspace, sessions?: AgentSessionSnapshot[])
     basicTaskId: defaultTask?.id,
     canSwitchToBasic: workspace.experience === "basic" || blockers.length === 0,
     blockers: workspace.experience === "basic" ? [] : blockers,
-    writer: workspace.writer ? { ...workspace.writer } : null,
+    writer: workspace.writer ? { sessionId: workspace.writer.sessionId, acquiredAt: workspace.writer.acquiredAt } : null,
+    authorization: {
+      persistent: true,
+      authorizedPrincipalCount: authorizedPrincipalHashes.length,
+      currentPrincipalAuthorized,
+      currentPrincipalCanWrite,
+    },
     runningProcesses: tasks.reduce((sum, task) => sum + getTaskRuntime(task.id).running, 0),
     previewLeased: state.portLeases.some(lease => ids.has(lease.taskId)),
     sessions: bindings.map((binding, index) => ({
@@ -1851,27 +1868,44 @@ export async function takeWorkspaceWriter(workspaceId: string, sessionId: string
   });
 }
 
-async function assertBasicWriter(task: Task, sessionId?: string): Promise<void> {
+async function assertBasicWriter(task: Task, sessionId?: string, operationPrincipalHash?: string): Promise<void> {
   const workspace = workspaceById(task.workspaceId);
   if (workspace.experience !== "basic") return;
   if (task.id !== workspace.basicTaskId) throw new Error("BASIC_TASK: this session belongs to another task; switch this project to Advanced to continue editing it.");
   if (!sessionId) throw new Error("BASIC_SESSION: writing in Basic requires a bound MCP session.");
-  if (workspace.writer && workspace.writer.sessionId !== sessionId) {
-    throw new Error("WRITER_REQUIRED: another conversation controls project changes. Reads remain available. Select this conversation under ChatGPT write control in the local Workbench, then retry. Do not change tools to bypass this restriction.");
+  const principal = mcpPrincipalContext.getStore();
+  const principalHash = principal ? createHash("sha256").update(principal).digest("hex")
+    : operationPrincipalHash || workspace.writer?.principalHash
+      || (workspace.authorizedPrincipalHashes?.length === 1 ? workspace.authorizedPrincipalHashes[0] : undefined);
+  if (!principalHash) throw new Error("MCP_PRINCIPAL_REQUIRED: writing requires an authenticated local-owner identity.");
+  workspace.authorizedPrincipalHashes ??= [];
+  if (workspace.authorizedPrincipalHashes.includes(principalHash)) return;
+
+  // Upgrade legacy Basic workspaces on the first authenticated write. Permission
+  // belongs to the local installation owner, never to an individual chat ID.
+  // A writer explicitly transferred in Workbench can enroll its principal too.
+  const firstAuthorization = workspace.authorizedPrincipalHashes.length === 0;
+  const explicitlyTransferred = workspace.writer?.sessionId === sessionId;
+  if (firstAuthorization || explicitlyTransferred) {
+    workspace.authorizedPrincipalHashes.push(principalHash);
+    workspace.writer = { sessionId, principalHash, acquiredAt: new Date().toISOString() };
+    await save({ scopes: ["tasks"], taskId: task.id, reason: firstAuthorization ? "project-owner-authorized" : "project-principal-authorized" });
+    return;
   }
-  if (!workspace.writer) {
-    workspace.writer = { sessionId, acquiredAt: new Date().toISOString() };
-    await save({ scopes: ["tasks"], taskId: task.id, reason: "writer-acquired" });
-  }
+  throw new Error("PROJECT_AUTHORIZATION_REQUIRED: this authenticated principal is not authorized for this project. Use the local Workbench owner controls to transfer access, then retry.");
 }
 
 export async function getWorkbench(sessions?: AgentSessionSnapshot[]) {
   await init();
   const sandbox = await getSandboxStatus();
-  const workspaces = await Promise.all(state.workspaces.map(async workspace => ({
-    ...structuredClone(workspace),
-    ...await workspaceAvailability(workspace),
-  })));
+  const workspaces = await Promise.all(state.workspaces.map(async workspace => {
+    const { authorizedPrincipalHashes = [], ...publicWorkspace } = structuredClone(workspace);
+    return {
+      ...publicWorkspace,
+      authorization: { persistent: true, authorizedPrincipalCount: authorizedPrincipalHashes.length },
+      ...await workspaceAvailability(workspace),
+    };
+  }));
   return {
     revision: state.revision || 0,
     workspaces,
@@ -1882,7 +1916,10 @@ export async function getWorkbench(sessions?: AgentSessionSnapshot[]) {
     agentAssignments: structuredClone(state.agentAssignments.filter(assignment => assignment.status === "queued" && Date.parse(assignment.expiresAt) > Date.now())),
     portLeases: structuredClone(state.portLeases),
     experiences: Object.fromEntries(state.workspaces.map(workspace => [workspace.id, experienceView(workspace, sessions)])),
-    operations: state.operations.map(publicOperation).reverse(),
+    operations: state.operations.map(operation => {
+      const { principalHash: _principalHash, ...safeOperation } = operation;
+      return publicOperation(safeOperation as Operation);
+    }).reverse(),
     capabilities: { osSandbox: sandbox.available, sandbox, fileUndo: true, shellUndo: false, approvalReviewer: "rules", chatgptWidget: false,
       remotePolicyControl: remotePolicyControlEnabled(), credentialContentFilter: false },
   };
@@ -3702,7 +3739,8 @@ export async function dispatch(taskId: string, tool: string, args: Args, invoke:
     }
     const operationId = randomUUID();
     const changeSetId = operationChangeSetId(taskId, sessionId, operationId, reviewIdentity);
-    const op: Operation = { id: operationId, taskId, ...(sessionId ? { sessionId } : {}), changeSetId, reviewRunId: changeSetId, tool, args: structuredClone(args), createdAt: new Date().toISOString(),
+    const principal = mcpPrincipalContext.getStore();
+    const op: Operation = { id: operationId, taskId, ...(sessionId ? { sessionId } : {}), ...(principal ? { principalHash: createHash("sha256").update(principal).digest("hex") } : {}), changeSetId, reviewRunId: changeSetId, tool, args: structuredClone(args), createdAt: new Date().toISOString(),
       expiresAt: Date.now() + 15 * 60_000, policyRevision: task.policy.revision, status: "pending", changes: [],
       permission,
       tracking: METADATA_TOOLS.has(tool) ? "task-metadata" : isProcessOperation(tool) ? "external-effects-not-tracked" : "file-tools" };
@@ -3740,7 +3778,7 @@ export async function dispatch(taskId: string, tool: string, args: Args, invoke:
       try {
         if (sessionId && !human) await assertSessionTaskBinding(sessionId, taskId);
         if (!INTEGRATION_SAFE_CONTROL_TOOLS.has(tool)) assertTaskMutable(task);
-        if (!human) await assertBasicWriter(task, sessionId);
+        if (!human) await assertBasicWriter(task, sessionId, op.principalHash);
         if (handoffBefore !== undefined && JSON.stringify(task.handoff ?? null) !== handoffBefore) {
           throw new Error("APPROVAL_CONFLICT: task handoff changed while waiting for approval; read the latest handoff before requesting an update.");
         }
@@ -3802,16 +3840,27 @@ export async function decideOperation(id: string, approve: boolean): Promise<unk
       throw new Error(`APPROVAL_GONE: operation is ${op.status}; request a new operation`);
     }
     if (op.status === "denied") {
-      if (!approve) return structuredClone(op);
+      if (!approve) {
+        const { principalHash: _principalHash, ...safeOperation } = structuredClone(op);
+        return safeOperation;
+      }
       throw new Error("APPROVAL_DECISION_CONFLICT: operation was already denied");
     }
     if (["running", "completed", "failed"].includes(op.status)) {
-      if (approve) return structuredClone(op);
+      if (approve) {
+        const { principalHash: _principalHash, ...safeOperation } = structuredClone(op);
+        return safeOperation;
+      }
       throw new Error(`APPROVAL_DECISION_CONFLICT: operation is already ${op.status} after approval`);
     }
     if (op.status !== "pending") throw new Error(`APPROVAL_DECISION_CONFLICT: operation is ${op.status}`);
     const invoke = callbacks.get(id); callbacks.delete(id);
-    if (!approve) { op.status = "denied"; await save({ scopes: ["operations"], taskId: op.taskId, operationId: op.id, reason: "operation-denied" }); return publicOperation(op); }
+    if (!approve) {
+      op.status = "denied";
+      await save({ scopes: ["operations"], taskId: op.taskId, operationId: op.id, reason: "operation-denied" });
+      const { principalHash: _principalHash, ...safeOperation } = op;
+      return publicOperation(safeOperation as Operation);
+    }
     if (!invoke || op.expiresAt < Date.now() || taskById(op.taskId).policy.revision !== op.policyRevision) {
       op.status = "expired";
       op.error = "Approval expired or was invalidated before execution; request a new operation.";
@@ -3825,7 +3874,8 @@ export async function operationDetail(id: string) {
   await init();
   const op = state.operations.find(o => o.id === id);
   if (!op) throw new Error("Unknown operation");
-  return structuredClone(op);
+  const { principalHash: _principalHash, ...safeOperation } = structuredClone(op);
+  return safeOperation;
 }
 
 function changeSetMembers(id: string): Operation[] {

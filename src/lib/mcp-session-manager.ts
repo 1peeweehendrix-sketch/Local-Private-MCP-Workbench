@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { getMcpAuthToken } from "./local-auth.js";
+import { getMcpAuthToken, getMcpPrincipalId } from "./local-auth.js";
 import type { Request, Response } from "express";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { isInitializeRequest } from "@modelcontextprotocol/sdk/types.js";
@@ -120,8 +120,10 @@ function requestClientType(res: Response, clientInfo?: { name: string; version?:
 }
 
 function authenticatedRequest<T>(res: Response, invoke: () => Promise<T>): Promise<T> {
-  const auth = res.locals.mcpAuth;
-  const principal = auth?.kind === "oauth" ? `oauth:${auth.clientId}` : "local";
+  // Every explicitly authenticated client on this single-owner installation
+  // shares one durable principal; conversation/session IDs are not authority.
+  const principal = getMcpPrincipalId();
+  if (!principal) throw new Error("MCP_PRINCIPAL_UNAVAILABLE: local owner identity is not initialized");
   return mcpPrincipalContext.run(principal, invoke);
 }
 

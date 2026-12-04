@@ -165,7 +165,30 @@ function openUrl(url) {
 }
 
 export function installOpenAiTunnelClient(root) {
-  if (process.platform !== "win32") throw new Error("OpenAI Secure MCP Tunnel helper is currently Windows-only in this project.");
+  if (process.platform === "linux") {
+    const binary = path.join(root, "bin", "openai-tunnel-linux", "tunnel-client");
+    if (!fs.existsSync(binary)) {
+      throw new Error(`Linux tunnel-client not found: ${binary}`);
+    }
+    try {
+      fs.accessSync(binary, fs.constants.X_OK);
+    } catch {
+      throw new Error("Linux tunnel-client is not executable. Run chmod 755 on the binary.");
+    }
+    const check = spawnSync(binary, ["--version"], {
+      encoding: "utf8",
+      windowsHide: true,
+    });
+    if (check.status !== 0) {
+      throw new Error("Linux tunnel-client failed its version check.");
+    }
+    return binary;
+  }
+
+  if (process.platform !== "win32") {
+    throw new Error("OpenAI Secure MCP Tunnel is supported here on Linux and Windows only.");
+  }
+
   const result = spawnSync("powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", path.join(root, "openai-tunnel.ps1"), "-Install"], {
     cwd: root,
     env: process.env,

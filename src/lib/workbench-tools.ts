@@ -295,10 +295,16 @@ export function installWorkbench(
         ? "For explicit assignment of THIS conversation to a task, call workbench_control(action=target,task_id=<exact ID>,create_missing=false), then verify status and refresh project_context before work. For explicit instructions TO ANOTHER CHAT only, task_dispatch(action=send) queues without switching."
         : "Basic mode has one task; use Advanced for independent parallel task bindings.",
       write_control: experience.mode === "basic" ? {
-        owns_control: experience.writer?.sessionId === session(),
-        available: !experience.writer || experience.writer.sessionId === session(),
+        // Basic write permission belongs to the authenticated installation
+        // principal, not to the ephemeral ChatGPT conversation/session lease.
+        owns_control: experience.authorization?.currentPrincipalCanWrite === true,
+        available: experience.authorization?.currentPrincipalCanWrite === true,
+        authorization: "persistent_project_owner",
+        lease_owner_session_id: experience.writer?.sessionId ?? null,
         session_label: experience.sessions.find(item => item.sessionId === session())?.label,
-        message: "Basic uses one project task across conversations. Only one session may change files, run commands or mutate Git. If another session owns control, ask the user to transfer it in the local Workbench; do not retry through a different tool.",
+        message: experience.authorization?.currentPrincipalCanWrite === true
+          ? "This authenticated local installation owner has persistent write authorization for the project across conversations and restarts. File and checkout mutations remain serialized by Workbench resource locks; Ask/Auto/Full policy still applies. No per-chat write-control claim is required."
+          : "This authenticated principal is not authorized for this project. The project owner must grant access through the local Workbench before writing.",
       } : undefined,
       operation_counts: statusCounts,
       operations: attention,

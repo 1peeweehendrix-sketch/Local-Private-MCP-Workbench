@@ -105,8 +105,15 @@ try {
   assert.match(JSON.stringify(await request(`/api/workbench/tasks/${taskId}/assignment`, {}, 'POST', 400)), /ADVANCED_REQUIRED/);
 
   const a = await connect(), b = await connect();
-  assert.equal(payload(await call(a, 'workbench')).task.id, taskId);
-  assert.equal(payload(await call(b, 'workbench')).task.id, taskId);
+  const summaryA = payload(await call(a, 'workbench'));
+  const summaryB = payload(await call(b, 'workbench'));
+  assert.equal(summaryA.task.id, taskId);
+  assert.equal(summaryB.task.id, taskId);
+  assert.equal(summaryA.write_control.owns_control, true,
+    'the authenticated installation owner has project write authorization without a session lease');
+  assert.equal(summaryB.write_control.available, true,
+    'a second conversation sees persistent project authorization as available');
+  assert.equal(summaryB.write_control.authorization, 'persistent_project_owner');
   const basicTools = (await rpc(a, 'tools/list', {})).result.tools.map(tool => tool.name).sort();
   assert.ok(basicTools.includes('task_complete'), 'ChatGPT exposes task_complete so an explicit completion message can close the current task');
   ok(await call(a, 'read_text_file', { path: 'sample.txt' }));
@@ -115,43 +122,45 @@ try {
   const pending = payload(ok(await call(a, 'write_file', { path: 'sample.txt', content: 'A pending\n' })));
   assert.equal(pending.status, 'approval_required');
   assert.equal((await view(workspace.id)).writer.sessionId, a);
-  denied(await call(b, 'write_file', { path: 'sample.txt', content: 'B bypass\n' }), /WRITER_REQUIRED/);
-  denied(await call(b, 'run_command', { command: 'echo bypass', working_directory: project }), /WRITER_REQUIRED/);
-  denied(await call(b, 'git_add', { path: project, all: true }), /WRITER_REQUIRED/);
-  denied(await call(b, 'start_process', { command: 'echo bypass', working_directory: project }), /WRITER_REQUIRED/);
+  const pendingB = payload(ok(await call(b, 'write_file', { path: 'sample.txt', content: 'B pending\n' })));
+  assert.equal(pendingB.status, 'approval_required', 'a second conversation under the same authenticated owner receives write access automatically');
+  const freshChatSession = await connect('new-conversation');
+  const freshSummary = payload(await call(freshChatSession, 'workbench'));
+  assert.equal(freshSummary.write_control.owns_control, true,
+    'a newly initialized conversation reports inherited persistent write authorization');
+  const pendingC = payload(ok(await call(freshChatSession, 'write_file', { path: 'new-chat.txt', content: 'C pending\n' })));
+  assert.equal(pendingC.status, 'approval_required', 'a newly initialized conversation inherits the durable project authorization');
+  assert.equal((await request('/api/workbench')).workspaces.find(item => item.id === workspace.id).authorization.authorizedPrincipalCount, 1,
+    'the workspace stores one authorized principal without exposing its hash');
   ok(await call(b, 'read_text_file', { path: 'sample.txt' }));
   assert.equal(await fs.readFile(path.join(project, 'sample.txt'), 'utf8'), 'original\n');
-  assert.match(JSON.stringify(await take(workspace.id, b, null, 400)), /WRITER_CHANGED/);
-  await take(workspace.id, b, a);
-  assert.equal((await request(`/api/workbench/operations/${pending.operation_id}`)).status, 'interrupted');
-  await request(`/api/workbench/operations/${pending.operation_id}/decision`, { approve: true }, 'POST', 410);
-  denied(await call(a, 'write_file', { path: 'sample.txt', content: 'old writer\n' }), /WRITER_REQUIRED/);
-  const pendingB = payload(ok(await call(b, 'write_file', { path: 'sample.txt', content: 'B approved\n' })));
-  await request(`/api/workbench/operations/${pendingB.operation_id}/decision`, { approve: true });
-  assert.equal(await fs.readFile(path.join(project, 'sample.txt'), 'utf8'), 'B approved\n');
+  await request(`/api/workbench/operations/${pending.operation_id}/decision`, { approve: true });
+  await request(`/api/workbench/operations/${pendingB.operation_id}/decision`, { approve: false });
+  await request(`/api/workbench/operations/${pendingC.operation_id}/decision`, { approve: false });
+  assert.equal(await fs.readFile(path.join(project, 'sample.txt'), 'utf8'), 'A pending\n');
   await policy(taskId, 'auto', true);
+  ok(await call(b, 'write_file', { path: 'sample.txt', content: 'B approved\n' }));
   ok(await call(b, 'write_file', { path: 'second.txt', content: 'Second\n' }));
   const groups = await request(`/api/workbench/workspaces/${workspace.id}/change-sets`);
-  assert.equal(groups.length, 1, 'nearby edits from one session form one recent-work entry');
-  assert.equal(groups[0].review.files.length, 2);
-  assert.equal(groups[0].operationCount, 2);
-  await request(`/api/workbench/change-sets/${groups[0].id}/undo`, { redo: false });
-  assert.equal(await fs.readFile(path.join(project, 'sample.txt'), 'utf8'), 'original\n');
+  const groupB = groups.find(group => group.sessionId === b);
+  assert.ok(groupB, 'the second conversation has its own recent-work entry');
+  assert.equal(groupB.review.files.length, 2, 'nearby edits from one session form one recent-work entry');
+  assert.equal(groupB.operationCount, 3, 'the denied pending request remains in the session activity history');
+  await request(`/api/workbench/change-sets/${groupB.id}/undo`, { redo: false });
+  assert.equal(await fs.readFile(path.join(project, 'sample.txt'), 'utf8'), 'A pending\n');
   await assert.rejects(fs.stat(path.join(project, 'second.txt')), { code: 'ENOENT' });
-  await request(`/api/workbench/change-sets/${groups[0].id}/undo`, { redo: true });
+  await request(`/api/workbench/change-sets/${groupB.id}/undo`, { redo: true });
   assert.equal(await fs.readFile(path.join(project, 'second.txt'), 'utf8'), 'Second\n');
-  console.log('OK Basic default task, full tool registry, two-session writer control, stale approvals and grouped Undo/Redo');
+  console.log('OK persistent project authorization across conversations, approval policy and grouped Undo/Redo');
 
   await policy(taskId, 'full', false);
   const processResult = payload(ok(await call(b, 'start_process', { command: 'node -e "setInterval(()=>{},1000)"', working_directory: project, yield_time_ms: 1000 }))).data;
   assert.equal(processResult.running, true);
-  assert.match(JSON.stringify(await take(workspace.id, a, b, 400)), /WRITER_BUSY/);
   ok(await call(a, 'read_text_file', { path: 'sample.txt' }));
   await request(`/api/workbench/tasks/${taskId}/processes/${processResult.id}/stop`, { force: true });
-  await take(workspace.id, a, b);
-  denied(await call(b, 'run_command', { command: 'echo stale', working_directory: project }), /WRITER_REQUIRED/);
+  ok(await call(b, 'run_command', { command: 'echo same-owner', working_directory: project }));
   ok(await call(a, 'run_command', { command: 'node -e "process.stdout.write(\'writer-ok\')"', working_directory: project }));
-  console.log('OK writer transfer waits for managed background processes and gates shell/Git writes even in Full');
+  console.log('OK process transfer safety remains while all authorized conversations retain project write access');
 
   const policyBefore = (await request('/api/workbench')).tasks.find(task => task.id === taskId).policy;
   await experience(workspace.id, 'advanced');
@@ -207,7 +216,8 @@ try {
   await request(`/api/workbench/tasks/${parallel.id}/integration/discard`, {});
   await experience(workspace.id, 'basic');
   assert.equal((await request('/api/workbench')).selectedTaskId, taskId);
-  assert.equal((await request(`/api/workbench/workspaces/${workspace.id}/change-sets`)).length, 1);
+  assert.ok((await request(`/api/workbench/workspaces/${workspace.id}/change-sets`)).length >= 1,
+    'recent-work history remains available after switching experience');
   assert.deepEqual((await request('/api/workbench')).tasks.find(task => task.id === taskId).policy, policyBefore);
   console.log('OK Basic/Advanced transitions preserve sessions, history and policy; active worktrees block downgrade');
 
@@ -220,20 +230,23 @@ try {
   assert.equal(payload(await call(e, 'workbench')).task.id, secondWorkspace.basicTaskId);
   assert.equal(payload(await call(a, 'workbench')).task.id, taskId, 'changing projects never moves an existing chat');
   const competing = await Promise.all([d, e].map(session => call(session, 'write_file', { path: 'race.txt', content: session })));
-  assert.equal(competing.filter(result => text(result).includes('approval_required')).length, 1);
-  assert.equal(competing.filter(result => text(result).includes('WRITER_REQUIRED')).length, 1);
+  assert.equal(competing.filter(result => text(result).includes('approval_required')).length, 2,
+    'both concurrent conversations under the same owner are authorized; Ask policy still requires approval');
+  assert.equal(competing.filter(result => text(result).includes('WRITER_REQUIRED')).length, 0);
   assert.equal((await request('/api/workbench')).tasks.filter(task => task.workspaceId === secondWorkspace.id).length, 1);
   await assert.rejects(fs.stat(path.join(secondProject, 'race.txt')), { code: 'ENOENT' });
   await request(`/api/workbench/workspaces/${workspace.id}/select`, {});
-  console.log('OK simultaneous writer claims are serialized; new chats use the selected Basic project and old chats stay pinned');
+  console.log('OK concurrent conversations share project authorization; new chats use the selected Basic project');
 
   ok(await call(a, 'write_file', { path: 'restart.txt', content: 'persisted\n' }));
   await stop();
   await start();
   assert.equal((await view(workspace.id)).mode, 'basic');
-  assert.equal((await view(workspace.id)).writer.sessionId, a);
+  const recoveredWorkspace = (await request('/api/workbench')).workspaces.find(item => item.id === workspace.id);
+  assert.equal(recoveredWorkspace.authorization.authorizedPrincipalCount, 1,
+    'the project authorization survives a full server restart');
   assert.equal(payload(await call(a, 'workbench')).task.id, taskId, 'recovered MCP session retains the default task');
-  denied(await call(b, 'write_file', { path: 'restart.txt', content: 'wrong\n' }), /WRITER_REQUIRED/);
+  ok(await call(b, 'write_file', { path: 'restart.txt', content: 'persisted from another chat\n' }));
   await stop();
   const stateFile = path.join(control, 'state.json');
   const saved = JSON.parse(await fs.readFile(stateFile, 'utf8'));

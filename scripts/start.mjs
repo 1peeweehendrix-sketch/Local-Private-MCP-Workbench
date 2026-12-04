@@ -205,20 +205,111 @@ function startCloudflareTunnel(port) {
   });
 }
 
-function startOpenAiTunnel(port, onRepairableFailure) {
-  if (process.platform !== "win32") throw new Error("OpenAI tunnel helper is currently Windows-only");
-  const child = spawn("powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", path.join(root, "openai-tunnel.ps1"), "-Port", String(port), "-Force"], {
+async function startOpenAiTunnel(port, onRepairableFailure) {
+  let command;
+  let commandArgs;
+  let childEnv = { ...process.env };
+
+  if (process.platform === "linux") {
+    const binary = installOpenAiTunnelClient(root);
+
+    // The MCP token is passed only through the child environment.
+    let mcpToken = process.env.MCP_AUTH_TOKEN?.trim();
+    if (!mcpToken) {
+      const workbenchRoot = process.env.WORKBENCH_PATH?.trim()
+        || path.join(process.env.HOME || "", ".chatgpt-local-coder", "workbench");
+      const credentialsFile = path.join(workbenchRoot, "credentials.json");
+      try {
+        const credentials = JSON.parse(fs.readFileSync(credentialsFile, "utf8"));
+        mcpToken = String(credentials.mcp || "").trim();
+      } catch {}
+    }
+    if (!mcpToken) {
+      throw new Error("MCP_AUTH_TOKEN is missing and no workbench MCP credential was found.");
+    }
+
+    const tunnelId = process.env.OPENAI_TUNNEL_ID?.trim();
+    const apiKey = process.env.OPENAI_TUNNEL_API_KEY?.trim();
+    if (!tunnelId || !apiKey) {
+      throw new Error("OPENAI_TUNNEL_ID or OPENAI_TUNNEL_API_KEY is missing.");
+    }
+
+    const healthPort = await freePort(Number(process.env.OPENAI_TUNNEL_HEALTH_PORT || 18080));
+    const profileDir = path.join(root, "profiles");
+    const profileFile = path.join(profileDir, "linux-openai.yaml");
+
+    fs.mkdirSync(profileDir, { recursive: true, mode: 0o700 });
+
+    // Tunnel ID is an identifier, not a credential. Secret values stay in env.
+    const profile = [
+      "config_version: 1",
+      "control_plane:",
+      '  base_url: "https://api.openai.com"',
+      `  tunnel_id: "${tunnelId}"`,
+      "  api_key: env:CONTROL_PLANE_API_KEY",
+      "health:",
+      `  listen_addr: "127.0.0.1:${healthPort}"`,
+      "admin_ui:",
+      "  open_browser: false",
+      "log:",
+      "  level: info",
+      "  format: json",
+      "mcp:",
+      "  server_urls:",
+      "    - channel: main",
+      `      url: "http://127.0.0.1:${port}/mcp"`,
+      "  extra_headers:",
+      "    Authorization: env:MCP_AUTH_TOKEN",
+      "",
+    ].join("\n");
+
+    fs.writeFileSync(profileFile, profile, { mode: 0o600 });
+    fs.chmodSync(profileFile, 0o600);
+
+    childEnv.CONTROL_PLANE_API_KEY = apiKey;
+    childEnv.CONTROL_PLANE_TUNNEL_ID = tunnelId;
+    childEnv.MCP_AUTH_TOKEN = mcpToken;
+
+    if (process.env.CONTROL_PLANE_ORGANIZATION_ID?.trim()) {
+      childEnv.CONTROL_PLANE_ORGANIZATION_ID =
+        process.env.CONTROL_PLANE_ORGANIZATION_ID.trim();
+    } else {
+      delete childEnv.CONTROL_PLANE_ORGANIZATION_ID;
+    }
+
+    command = binary;
+    commandArgs = ["run", "--profile-file", profileFile];
+  } else if (process.platform === "win32") {
+    command = "powershell.exe";
+    commandArgs = [
+      "-NoProfile",
+      "-ExecutionPolicy",
+      "Bypass",
+      "-File",
+      path.join(root, "openai-tunnel.ps1"),
+      "-Port",
+      String(port),
+      "-Force",
+    ];
+  } else {
+    throw new Error("OpenAI Secure MCP Tunnel is supported here on Linux and Windows only.");
+  }
+
+  const child = spawn(command, commandArgs, {
     cwd: root,
-    env: process.env,
+    env: childEnv,
     windowsHide: true,
     stdio: ["inherit", "pipe", "pipe"],
   });
+
   const shown = new Set();
   let repairTriggered = false;
+
   const relay = (stream, output, source) => stream.on("data", chunk => {
     const text = chunk.toString();
     appendRuntimeLog(source, chunk);
     if (verbose) output.write(chunk);
+
     if (text.includes("tunnel_use_forbidden") && !shown.has("use")) {
       shown.add("use");
       console.error("\n[OpenAI Tunnel] Runtime API key cannot USE this tunnel.");
@@ -228,6 +319,7 @@ function startOpenAiTunnel(port, onRepairableFailure) {
         setImmediate(() => onRepairableFailure("permission"));
       }
     }
+
     if (text.includes("tunnel_active_organization_required") && !shown.has("org")) {
       shown.add("org");
       console.error("\n[OpenAI Tunnel] This tunnel requires its owning organization context.");
@@ -238,8 +330,20 @@ function startOpenAiTunnel(port, onRepairableFailure) {
       }
     }
   });
+
   relay(child.stdout, process.stdout, "openai-tunnel:stdout");
   relay(child.stderr, process.stderr, "openai-tunnel:stderr");
+
+  child.once("error", error => {
+    console.error(`[OpenAI Tunnel] Process error: ${error.message}`);
+  });
+
+  child.once("exit", code => {
+    if (code !== 0 && code !== null) {
+      console.error(`[OpenAI Tunnel] tunnel-client exited with code ${code}`);
+    }
+  });
+
   return child;
 }
 
@@ -369,7 +473,8 @@ async function repairOpenAiTunnel(reason) {
       else delete process.env[key];
     }
     console.log("\nRetrying OpenAI Tunnel with repaired settings...\n");
-    tunnelChild = startOpenAiTunnel(mcpPort, repairOpenAiTunnel);
+    await waitForHttp(`http://127.0.0.1:${mcpPort}/health`);
+    tunnelChild = await startOpenAiTunnel(mcpPort, repairOpenAiTunnel);
   } catch (error) {
     console.error(`\nOpenAI Tunnel repair failed: ${error.message}`);
     console.error("MCP/Workbench remain running locally. Use `npm run repair:tunnel` to try again.\n");
@@ -379,7 +484,13 @@ async function repairOpenAiTunnel(reason) {
 }
 
 if (useOpenAiTunnel) {
-  tunnelChild = startOpenAiTunnel(mcpPort, repairOpenAiTunnel);
+  try {
+    await waitForHttp(`http://127.0.0.1:${mcpPort}/health`);
+    tunnelChild = await startOpenAiTunnel(mcpPort, repairOpenAiTunnel);
+  } catch (error) {
+    console.error(`\nOpenAI Tunnel startup failed: ${error.message}`);
+    console.error("MCP/Workbench may still be available locally. Check the runtime log.\n");
+  }
 }
 
 const shutdown = () => {

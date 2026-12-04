@@ -3,6 +3,7 @@ export type ExperienceMode = "basic" | "advanced";
 
 export interface WriterLease {
   sessionId: string;
+  principalHash?: string;
   acquiredAt: string;
 }
 

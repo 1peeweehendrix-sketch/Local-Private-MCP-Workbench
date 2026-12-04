@@ -135,7 +135,9 @@ try {
     assert.equal(saved.summary, 'Goal A; tests pending');
     const b = await connect();
     assert.deepEqual(await handoff(b), saved);
-    denied(await call(b, 'task_handoff', { action: 'update', summary: 'Forbidden B' }), /WRITER_REQUIRED/);
+    const pendingB = payload(ok(await call(b, 'task_handoff', { action: 'update', summary: 'B update pending' })));
+    assert.equal(pendingB.status, 'approval_required', 'another chat under the same owner can request a write; Ask policy still controls execution');
+    await decide(pendingB.operation_id, false);
     assert.deepEqual(await handoff(b), saved);
     const detail = payload(ok(await call(a, 'workbench', { operation_id: pending.operation_id })));
     assert.equal(detail.status, 'completed');

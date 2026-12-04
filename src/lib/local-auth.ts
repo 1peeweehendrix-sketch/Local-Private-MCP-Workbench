@@ -5,7 +5,7 @@ import type { Request, Response, NextFunction } from "express";
 import { workbenchRoot } from "./workbench.js";
 import { getOAuthProvider } from "./oauth-provider.js";
 
-let credentials: { admin: string; mcp: string };
+let credentials: { admin: string; mcp: string; ownerId: string };
 let adminBootstrapToken = "";
 const adminSessions = new Set<string>();
 
@@ -30,15 +30,23 @@ export async function initializeLocalAuth(): Promise<void> {
   try { credentials = JSON.parse(await fs.readFile(file, "utf8")); }
   catch (error) {
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
-    credentials = { admin: randomBytes(32).toString("hex"), mcp: randomBytes(32).toString("hex") };
+    credentials = { admin: randomBytes(32).toString("hex"), mcp: randomBytes(32).toString("hex"), ownerId: randomBytes(32).toString("hex") };
     await fs.writeFile(file, JSON.stringify(credentials, null, 2), { mode: 0o600, flag: "wx" });
   }
   if (!credentials.admin || !credentials.mcp) throw new Error("Invalid local credentials file");
-  credentials = { admin: process.env.ADMIN_TOKEN?.trim() || credentials.admin, mcp: process.env.MCP_AUTH_TOKEN?.trim() || credentials.mcp };
+  if (!credentials.ownerId) {
+    credentials.ownerId = randomBytes(32).toString("hex");
+    const temp = `${file}.${randomBytes(8).toString("hex")}.tmp`;
+    await fs.writeFile(temp, JSON.stringify(credentials, null, 2), { mode: 0o600 });
+    await fs.rename(temp, file);
+  }
+  credentials = { ...credentials, admin: process.env.ADMIN_TOKEN?.trim() || credentials.admin, mcp: process.env.MCP_AUTH_TOKEN?.trim() || credentials.mcp };
   adminBootstrapToken = process.env.WORKBENCH_BOOTSTRAP_TOKEN?.trim() || "";
   console.log(`[MCP] Authentication required. Local credentials: ${file}`);
 }
 export function getMcpAuthToken(): string { return credentials?.mcp || process.env.MCP_AUTH_TOKEN || ""; }
+/** Stable identity for the single local owner across OAuth clients and MCP sessions. */
+export function getMcpPrincipalId(): string { return credentials?.ownerId || ""; }
 export function checkToken(provided: unknown, expected: string): boolean {
   if (typeof provided !== "string" || !expected) return false;
   const a = Buffer.from(provided), b = Buffer.from(expected);
