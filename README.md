@@ -276,7 +276,15 @@ npm start
 
 The commands above work on Linux, macOS, and Windows with Node.js 22+ and Git installed. On Linux, run them in your preferred terminal. The first-run wizard guides you through workspace and connection setup. **Local only is the secure default**; choose a public tunnel only when you intentionally need remote ChatGPT access.
 
-**Windows PowerShell note:** If running `npm` fails with an error that `npm.ps1` cannot be loaded because script execution is disabled, use `npm.cmd` instead. For example, run `npm.cmd ci`, `npm.cmd run setup`, and `npm.cmd start`. This works without changing the PowerShell Execution Policy; you do not need to set it to `Unrestricted` or `Bypass`. Use the `.cmd` form for other npm commands as well (for example, `npm.cmd run build` or `npm.cmd run repair:tunnel`).
+**Windows PowerShell note:** If PowerShell blocks `npm` with an `npm.ps1 cannot be loaded` error, use the commands below instead. This does not require changing the PowerShell Execution Policy.
+
+```powershell
+npm.cmd ci
+npm.cmd run setup
+npm.cmd start
+```
+
+For other npm commands, use `npm.cmd` in place of `npm` (for example, `npm.cmd run build` or `npm.cmd run repair:tunnel`).
 
 `npm start` is the normal launcher. On first run it opens a setup wizard, then builds when needed, starts MCP + Workbench, starts the selected tunnel, opens the Workbench, and stops its child processes when you exit. The local Workbench authenticates automatically with a one-time launcher bootstrap and an HttpOnly browser session; users do not need to find or paste an admin token.
 
