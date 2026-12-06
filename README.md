@@ -6,7 +6,7 @@
 
 **Start with Basic — the recommended experience for everyday coding.**
 
-[Release notes](docs/releases/v2.0.0.md) · [Project history](#upstream-and-project-history)
+[Quick start](#quick-start) · [Release notes](docs/releases/v2.0.0.md) · [Contributing](CONTRIBUTING.md) · [Code of Conduct](CODE_OF_CONDUCT.md) · [Security](SECURITY.md) · [Project history](#upstream-and-project-history)
 
 Computer Use · Files · Shell · Git · GitHub · Multi-workspace · Active Agents · Review/Diff · Checkpoints · Upstream MCP
 
@@ -15,7 +15,7 @@ Computer Use · Files · Shell · Git · GitHub · Multi-workspace · Active Age
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178c6?style=flat-square)](https://www.typescriptlang.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green?style=flat-square)](LICENSE)
 
-[Overview](#product-overview) · [Capabilities](#capabilities) · [Installation](#installation-and-setup) · [ChatGPT Web](#using-chatgpt-web) · [Security](#security-and-permissions) · [Architecture](#architecture-and-technical-reference) · [Project](#project-information)
+[Overview](#product-overview) · [Capabilities](#capabilities) · [Installation](#installation-and-setup) · [ChatGPT Web](#using-chatgpt-web) · [Security](#security-and-permissions) · [Architecture](#architecture-and-technical-reference) · [Project](#project-information) · [Contributing](CONTRIBUTING.md)
 
 </div>
 
@@ -264,7 +264,7 @@ The Workbench can inspect configured upstream servers and includes import flows 
 
 ### Quick Start
 
-Clone the repository shared with you. For a private repository, GitHub must grant your account access before cloning:
+Clone the public repository:
 
 ```bash
 git clone https://github.com/1peeweehendrix-sketch/Local-Private-MCP-Workbench.git
@@ -593,7 +593,7 @@ The main source is TypeScript under `src/`; the Workbench frontend is under `pub
 
 ### Repository remotes
 
-The personal repository is the development remote. Keep Mieruko as a separate remote for reviewing upstream changes. Recommended local setup:
+This repository is the primary public development remote. The original Mieruko project is retained as a separate upstream remote for reviewing compatible changes. Recommended local setup:
 
 ```text
 origin   https://github.com/1peeweehendrix-sketch/Local-Private-MCP-Workbench.git
@@ -606,30 +606,30 @@ Fetch upstream changes with:
 git fetch mieruko
 ```
 
-Review upstream changes before merging or rebasing them into your development branch. This fork has diverged substantially, so upstream updates should not be assumed to apply cleanly.
+Review upstream changes before merging or rebasing them into your development branch. This codebase has diverged substantially, so upstream updates should not be assumed to apply cleanly.
 
 ### Upstream and project history
 
-This repository is a fork of:
+This project builds on the following codebases:
 
 - **Original project:** [`hoangcoderr/chatgpt-local-coder`](https://github.com/hoangcoderr/chatgpt-local-coder)
 - **Mieruko upstream:** [`Mieruko/MCP_Plugins_With_ChatGPTWeb`](https://github.com/Mieruko/MCP_Plugins_With_ChatGPTWeb)
-- **Personal repository:** [`1peeweehendrix-sketch/Local-Private-MCP-Workbench`](https://github.com/1peeweehendrix-sketch/Local-Private-MCP-Workbench)
+- **This project:** [`1peeweehendrix-sketch/Local-Private-MCP-Workbench`](https://github.com/1peeweehendrix-sketch/Local-Private-MCP-Workbench)
 
-The original project provided the initial MIT-licensed codebase. Mieruko extended that codebase; this personal repository carries substantial additional development, including the Workbench architecture and workflows described above.
+The original project provided the initial MIT-licensed codebase. Mieruko extended that codebase; this project continues that lineage with substantial additional development, including the Workbench architecture and workflows described above.
 
-Upstream attribution is intentionally retained where required by the MIT License. GitHub fork metadata and license attribution describe project ancestry; they do not imply that upstream authors authored the later modifications in this fork.
+Upstream attribution is retained where required by the MIT License. These notices identify the original copyright holders; they do not imply that upstream authors wrote the later modifications in this project.
 
 ### License
 
 This project is distributed under the **MIT License**. See [`LICENSE`](LICENSE).
 
-The license file retains the upstream copyright notice required for code derived from the original MIT-licensed project and adds a notice for modifications made in this fork.
+The license file retains the upstream copyright notice required for code derived from the original MIT-licensed project and adds a notice for modifications made in this project.
 
 ---
 
 <div align="center">
 
-**Local & Private MCP Workbench** · a locally maintained derivative of the original MCP coding Workbench
+**Local & Private MCP Workbench** · an open-source, locally maintained derivative of the original MCP coding Workbench
 
 </div>

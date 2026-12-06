@@ -1,7 +1,7 @@
 {
   "name": "local-private-mcp-workbench",
   "version": "2.0.0",
-  "description": "Local-first private MCP Workbench for ChatGPT Web \u2014 files, shell, Git, Computer Use, and 40+ tools",
+  "description": "Open-source, local-first MCP Workbench for ChatGPT Web \u2014 files, shell, Git, Computer Use, and 40+ tools",
   "repository": {
     "type": "git",
     "url": "https://github.com/1peeweehendrix-sketch/Local-Private-MCP-Workbench.git"
@@ -10,7 +10,7 @@
   "bugs": {
     "url": "https://github.com/1peeweehendrix-sketch/Local-Private-MCP-Workbench/issues"
   },
-  "author": "hoangcoderr",
+  "author": "Local & Private MCP Workbench contributors",
   "type": "module",
   "main": "dist/index.js",
   "bin": {

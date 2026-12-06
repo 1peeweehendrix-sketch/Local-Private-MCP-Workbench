@@ -34,7 +34,7 @@
       "transport": "stdio",
       "command": "python",
       "args": [
-        "<path-to-ghidra-mcp>\bridge_mcp_ghidra.py",
+        "<path-to-ghidra-mcp>/bridge_mcp_ghidra.py",
         "--transport",
         "stdio"
       ],
@@ -53,9 +53,9 @@
       "name": "hexstrike-ai",
       "enabled": false,
       "transport": "stdio",
-      "command": "<path-to-hexstrike-ai>\hexstrike_env\Scripts\python.exe",
+      "command": "python",
       "args": [
-        "<path-to-hexstrike-ai>\hexstrike_mcp.py",
+        "<path-to-hexstrike-ai>/hexstrike_mcp.py",
         "--server",
         "http://127.0.0.1:8888"
       ],
@@ -74,7 +74,7 @@
       "transport": "stdio",
       "command": "node",
       "args": [
-        "<path-to-open-design>\node_modules\@open-design\daemon\bin\od.mjs",
+        "<path-to-open-design>/node_modules/@open-design/daemon/bin/od.mjs",
         "mcp",
         "--daemon-url",
         "http://127.0.0.1:7456"
