@@ -1,0 +1,45 @@
+name: Windows Computer Use Validation
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-computer-use-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows-computer-use:
+    name: Windows Computer Use tests
+    runs-on: windows-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Install Node dependencies
+        run: npm ci
+
+      - name: Install pinned Windows-MCP runtime
+        shell: pwsh
+        run: ./scripts/setup-computer-windows.ps1
+
+      - name: Build TypeScript
+        run: npm run build
+
+      - name: Run Windows Computer Use validation
+        run: npm run test:computer:windows

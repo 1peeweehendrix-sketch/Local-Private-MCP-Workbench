@@ -58,6 +58,9 @@ try {
     console.log(`OK 20 clicks in one call with changing advertisement: ${Date.now()-start}ms; final UI count 20`);
     r = await actComputer(id, data(r).observation_id, {kind:'click',target:ref(r,'Save profile')});
     assert.equal(r.isError, false);
+    r = await observeComputer(id, false);
+    assert.match(data(r).output, /paragraph \[ref=[^\]]+\]: Saved/,
+      'the save action must execute in the active page before testing profile persistence');
     r = await actComputer(id, data(r).observation_id, {kind:'click',target:ref(r,'Changing'),repeat:3});
     assert.equal(r.isError, true); assert.equal(data(r).completed, 1);
     assert.equal(data(r).uncertain_attempt, false);
@@ -96,6 +99,8 @@ try {
     assert.match(data(r).output, /COMPUTER_SNAPSHOT_FILE/);
     session.client.callTool = realCall;
     console.log('OK action snapshot cannot read an arbitrary path outside task output; completed action is not retried');
+    // Let the browser finish its profile database writes before the process exits.
+    await new Promise(resolve => setTimeout(resolve, 250));
     await closeComputerSession(id); id = undefined;
     const reopened = await openComputerSession('browser'); id = reopened.session_id;
     assert.equal(reopened.profile.path, profilePath);

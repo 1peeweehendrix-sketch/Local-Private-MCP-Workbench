@@ -130,6 +130,22 @@ export async function closeComputerSession(id: string) {
   clearTimeout(session.timer);
   // Keep the lease until the backend has been stopped.
   session.closing = (async () => {
+    // Playwright MCP closes its persistent profile cleanly when the last page is
+    // closed. Ending stdio alone can hit the MCP transport's short shutdown
+    // timeout and terminate Chrome before its storage databases are flushed.
+    if (session.backend === "browser" && session.tools.has("browser_close")) {
+      for (let attempt = 0; attempt < 32; attempt++) {
+        try {
+          const result = await session.client.callTool({ name: "browser_close", arguments: {} }, undefined, { timeout: 5_000 });
+          if (result.isError) break;
+          const message = JSON.stringify(result);
+          if (/no open tabs/i.test(message)) break;
+        } catch {
+          // The last page closing can shut down the browser before the reply is delivered.
+          break;
+        }
+      }
+    }
     await session.transport.close();
     await session.release();
     sessions.delete(id);

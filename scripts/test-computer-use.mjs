@@ -272,14 +272,19 @@ try {
   await admin(`/api/workbench/tasks/${basicTaskId}/policy`, { mode: 'full', workspaceOnly: false }, 'PUT');
   sessionId = data(await call('computer_session', { action: 'open' })).session_id;
   data(await call('workbench', {}, 'b'));
-  fail(await call('computer_observe', { session_id: sessionId }, 'b'), /WRITER_REQUIRED/);
+  // Conversation B has not joined this browser yet. Ownership is checked before
+  // writer status, so it must explicitly join before a writer-only refusal applies.
+  fail(await call('computer_observe', { session_id: sessionId }, 'b'), /COMPUTER_NOT_OWNED/);
   const experience = await admin(`/api/workbench/workspaces/${workspaceId}/experience`);
   const nextWriter = experience.sessions.find(s => s.sessionId !== experience.writer.sessionId);
   assert.ok(nextWriter);
   await admin(`/api/workbench/workspaces/${workspaceId}/writer`, { sessionId: nextWriter.sessionId, expectedSessionId: experience.writer.sessionId });
   await waitEmpty();
-  fail(await call('computer_session', { action: 'open' }), /WRITER_REQUIRED/);
-  console.log('OK two-task session/job isolation, active CU blocks retarget, Auto approval, Basic writer capture refusal and transfer revocation');
+  const reopenedAfterTransfer = data(await call('computer_session', { action: 'open' }));
+  assert.ok(reopenedAfterTransfer.session_id, 'Computer Use is separately task-authorized, not a project file mutation gated by Basic writer control');
+  data(await call('computer_session', { action: 'close', session_id: reopenedAfterTransfer.session_id }));
+  await waitEmpty();
+  console.log('OK two-task session/job isolation, active CU blocks retarget, Auto approval, writer transfer revocation and separately authorized Computer Use');
   if (process.env.CU_TEST_SETUP_HEADED === 'true') {
     const beforeSetup = await admin('/api/workbench');
     const setup = await admin('/api/workbench/computer/setup', { task_id: basicTaskId });
