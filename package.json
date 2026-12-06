@@ -1,14 +1,14 @@
 {
-  "name": "chatgpt-local-coder",
+  "name": "local-private-mcp-workbench",
   "version": "2.0.0",
-  "description": "Self-hosted MCP Workbench for ChatGPT Web — files, shell, Git, Computer Use, 40+ tools",
+  "description": "Local-first private MCP Workbench for ChatGPT Web \u2014 files, shell, Git, Computer Use, and 40+ tools",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Mieruko/MCP_Plugins_With_ChatGPTWeb.git"
+    "url": "https://github.com/1peeweehendrix-sketch/Local-Private-MCP-Workbench.git"
   },
-  "homepage": "https://github.com/Mieruko/MCP_Plugins_With_ChatGPTWeb#readme",
+  "homepage": "https://github.com/1peeweehendrix-sketch/Local-Private-MCP-Workbench#readme",
   "bugs": {
-    "url": "https://github.com/Mieruko/MCP_Plugins_With_ChatGPTWeb/issues"
+    "url": "https://github.com/1peeweehendrix-sketch/Local-Private-MCP-Workbench/issues"
   },
   "author": "hoangcoderr",
   "type": "module",

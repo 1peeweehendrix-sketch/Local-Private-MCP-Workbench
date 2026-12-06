@@ -267,8 +267,8 @@ The Workbench can inspect configured upstream servers and includes import flows 
 Clone the repository shared with you. For a private repository, GitHub must grant your account access before cloning:
 
 ```bash
-git clone <PRIVATE_REPOSITORY_URL>
-cd MCP_Plugins_With_ChatGPTWeb
+git clone https://github.com/1peeweehendrix-sketch/Local-Private-MCP-Workbench.git
+cd Local-Private-MCP-Workbench
 npm ci
 npm run setup
 npm start
@@ -351,8 +351,8 @@ Keep the Runtime key private. Enter it only into the local setup prompt; the wiz
 For a new installation:
 
 ```powershell
-git clone https://github.com/Mieruko/MCP_Plugins_With_ChatGPTWeb.git
-cd MCP_Plugins_With_ChatGPTWeb
+git clone https://github.com/1peeweehendrix-sketch/Local-Private-MCP-Workbench.git
+cd Local-Private-MCP-Workbench
 git checkout v2.0.0
 npm ci
 npm run setup
@@ -591,19 +591,19 @@ The main source is TypeScript under `src/`; the Workbench frontend is under `pub
 
 ## Project Information
 
-### Repository remotes for this fork
+### Repository remotes
 
-Recommended local setup:
+The personal repository is the development remote. Keep Mieruko as a separate remote for reviewing upstream changes. Recommended local setup:
 
 ```text
-origin   https://github.com/Mieruko/MCP_Plugins_With_ChatGPTWeb.git
-upstream https://github.com/hoangcoderr/chatgpt-local-coder.git
+origin   https://github.com/1peeweehendrix-sketch/Local-Private-MCP-Workbench.git
+mieruko  https://github.com/Mieruko/MCP_Plugins_With_ChatGPTWeb.git
 ```
 
 Fetch upstream changes with:
 
 ```powershell
-git fetch upstream
+git fetch mieruko
 ```
 
 Review upstream changes before merging or rebasing them into your development branch. This fork has diverged substantially, so upstream updates should not be assumed to apply cleanly.
@@ -613,9 +613,10 @@ Review upstream changes before merging or rebasing them into your development br
 This repository is a fork of:
 
 - **Original project:** [`hoangcoderr/chatgpt-local-coder`](https://github.com/hoangcoderr/chatgpt-local-coder)
-- **Current fork:** [`Mieruko/MCP_Plugins_With_ChatGPTWeb`](https://github.com/Mieruko/MCP_Plugins_With_ChatGPTWeb)
+- **Mieruko upstream:** [`Mieruko/MCP_Plugins_With_ChatGPTWeb`](https://github.com/Mieruko/MCP_Plugins_With_ChatGPTWeb)
+- **Personal repository:** [`1peeweehendrix-sketch/Local-Private-MCP-Workbench`](https://github.com/1peeweehendrix-sketch/Local-Private-MCP-Workbench)
 
-The original project provided the initial MIT-licensed codebase. The current fork contains substantial additional development, including the Workbench architecture and workflows described above.
+The original project provided the initial MIT-licensed codebase. Mieruko extended that codebase; this personal repository carries substantial additional development, including the Workbench architecture and workflows described above.
 
 Upstream attribution is intentionally retained where required by the MIT License. GitHub fork metadata and license attribution describe project ancestry; they do not imply that upstream authors authored the later modifications in this fork.
 
