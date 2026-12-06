@@ -1,12 +1,12 @@
 :root {
   color-scheme: dark;
-  --bg: #080a0d;
-  --surface: #0d1014;
-  --surface-2: #11151a;
-  --surface-3: #171b21;
-  --surface-hover: #1b2027;
-  --border: #2a3038;
-  --border-soft: #20252c;
+  --bg: #000000;
+  --surface: #050505;
+  --surface-2: #080808;
+  --surface-3: #0d0d0d;
+  --surface-hover: #141414;
+  --border: #202020;
+  --border-soft: #161616;
   --text: #f0f3f6;
   --muted: #a2aab4;
   --faint: #747d88;
@@ -27,6 +27,186 @@
   font-family: Inter, "Segoe UI Variable", "Segoe UI", ui-sans-serif, -apple-system, BlinkMacSystemFont, sans-serif;
   font-size: var(--text-md);
 }
+
+/* Project Environment — native Dev Sidebar detail surface */
+.environment-inline-details { display: grid; gap: 8px; max-height: calc(100vh - 300px); min-height: 0; overflow: auto; padding: 10px; border-top: 1px solid var(--border); background: #090b0d; }
+.environment-inline-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 1px 5px; }
+.environment-inline-heading > span, .environment-inline-module header span { color: #737d88; font: 700 9px "JetBrains Mono", ui-monospace, monospace; letter-spacing: .1em; }
+.environment-inline-heading > strong { color: #e4c477; font: 700 9px "JetBrains Mono", ui-monospace, monospace; letter-spacing: .08em; }
+.environment-inline-heading > strong.is-ready { color: #73d5a1; }
+.environment-inline-project, .environment-inline-module { min-width: 0; padding: 10px; border: 1px solid var(--border); background: #0b0d0f; }
+.environment-inline-project > strong, .environment-inline-project > code { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.environment-inline-project > strong { color: #e8edf2; font-size: 12px; }
+.environment-inline-project > code { margin: 4px 0 8px; color: #929ca7; font: 10px "JetBrains Mono", ui-monospace, monospace; }
+.environment-inline-project > span, .environment-inline-module > div { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 5px 0; border-top: 1px solid #1b2026; }
+.environment-inline-project small, .environment-inline-module small { flex: none; color: #818b96; font-size: 10px; }
+.environment-inline-project b, .environment-inline-module b { min-width: 0; overflow: hidden; color: #d9dfe5; font: 10px "JetBrains Mono", ui-monospace, monospace; text-align: right; text-overflow: ellipsis; white-space: nowrap; }
+.environment-inline-module header { display: flex; align-items: center; gap: 8px; padding-bottom: 7px; border-bottom: 1px solid var(--border); }
+.environment-inline-module header strong { color: #e2e7ec; font-size: 11px; }
+.environment-inline-module footer { display: flex; gap: 12px; padding-top: 8px; }
+.environment-inline-module footer button { padding: 0; border: 0; background: none; color: #b9c5d1; font-size: 10px; cursor: pointer; }
+.environment-inline-module footer button:hover { color: #fff; }
+.environment-inline-details .environment-detail-note { margin: 0; color: #707a85; font-size: 9px; line-height: 1.5; }
+.environment-open-link { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border: 0; border-top: 1px solid var(--border-soft); background: #0b0e12; color: var(--muted); text-align: left; font-size: 11px; cursor: pointer; }
+.environment-open-link:hover:not(:disabled) { background: #141920; color: var(--text); }
+.environment-open-link:disabled { opacity: .55; cursor: default; }
+.environment-open-link b { color: var(--text); font: 700 12px "JetBrains Mono", ui-monospace, monospace; }
+.project-environment-dialog { width: min(980px, calc(100vw - 32px)); max-width: 980px; max-height: min(820px, calc(100vh - 36px)); padding: 0; overflow: hidden; border: 1px solid #303740; border-radius: 10px; background: #090c10; color: var(--text); box-shadow: 0 28px 100px #000b; }
+.project-environment-dialog::backdrop { background: #000b; backdrop-filter: blur(3px); }
+.project-environment-head { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 22px 26px 18px; border-bottom: 1px solid var(--border); background: #0b0f14; }
+.project-environment-head small, .environment-identity-copy small { color: #8d98a5; font: 700 10px "JetBrains Mono", ui-monospace, monospace; letter-spacing: .1em; }
+.project-environment-head h2 { margin: 6px 0 3px; font-size: 22px; font-weight: 650; letter-spacing: -.035em; }
+.project-environment-head p { margin: 0; color: var(--muted); font-size: 12px; }
+.project-environment-head-actions { display: flex; align-items: center; gap: 8px; }
+.project-environment-body { max-height: calc(100vh - 150px); overflow: auto; padding: 22px 26px 26px; }
+.environment-identity-panel { display: flex; align-items: center; gap: 14px; min-width: 0; padding: 18px; border: 1px solid var(--border); background: #0d1218; }
+.environment-identity-mark { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border: 1px solid #343d48; background: #111820; color: #dce5ee; font-size: 22px; }
+.environment-identity-copy { min-width: 0; flex: 1; }
+.environment-identity-copy h3 { overflow: hidden; margin: 4px 0; font-size: 18px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+.environment-identity-copy code { display: block; overflow: hidden; color: #9ba7b4; font: 11px "JetBrains Mono", ui-monospace, monospace; text-overflow: ellipsis; white-space: nowrap; }
+.environment-health-state { flex: none; padding: 5px 8px; border: 1px solid #66552d; color: #e4c477; font: 700 10px "JetBrains Mono", ui-monospace, monospace; letter-spacing: .06em; }
+.environment-health-state.is-ready { border-color: #285d45; color: #73d5a1; }
+.environment-module-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; margin-top: 12px; }
+.environment-module { min-width: 0; padding: 16px; border: 1px solid var(--border); background: #0c1015; }
+.environment-module header { display: flex; flex-direction: column; gap: 5px; padding-bottom: 12px; border-bottom: 1px solid var(--border-soft); }
+.environment-module header span { color: #8793a0; font: 700 9px "JetBrains Mono", ui-monospace, monospace; letter-spacing: .1em; }
+.environment-module header strong { font-size: 15px; font-weight: 650; }
+.environment-module dl { display: grid; gap: 0; margin: 8px 0 0; }
+.environment-module dl div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px solid #1b222a; }
+.environment-module dt { color: var(--muted); font-size: 11px; }
+.environment-module dd { max-width: 62%; overflow-wrap: anywhere; margin: 0; color: #e5eaf0; font: 11px "JetBrains Mono", ui-monospace, monospace; text-align: right; }
+.environment-module-action { margin-top: 12px; padding: 0; border: 0; background: transparent; color: #c5d4e5; font-size: 11px; cursor: pointer; }
+.environment-module-action:hover { color: #fff; }
+.environment-detail-note { margin: 14px 0 0; color: #7e8995; font-size: 10px; }
+
+/* Pure-black shell: keep every Workbench chrome surface on the same palette. */
+.topbar,
+.statusbar,
+.environment-section,
+.environment-card,
+.environment-stat,
+.context-card,
+.context-icon,
+.chat-sessions-button,
+.review-center,
+.review-center-head,
+.review-center-summary > div,
+.review-center-section-head,
+.review-center-filter,
+.review-center-attention-card,
+.review-center-recent-card,
+.review-center-recent-file,
+.agent-columns,
+.agent-coordinator-summary span,
+.environment-inline-details,
+.environment-inline-project,
+.environment-inline-module,
+.environment-open-link,
+.project-environment-dialog,
+.project-environment-head,
+.environment-identity-panel,
+.environment-identity-mark,
+.environment-module {
+  background-color: #000 !important;
+}
+
+.topbar,
+.statusbar,
+.workspace-layout,
+.left-rail,
+.editor-stage,
+.changes-rail,
+.review-center,
+.environment-card,
+.context-card,
+.chat-sessions-button,
+.project-environment-dialog {
+  border-color: #1b1b1b;
+}
+
+.topbar *,
+.statusbar * { color-scheme: dark; }
+
+/* Remove the remaining charcoal surfaces from the actual three-column app. */
+.app-shell,
+.workspace-layout,
+.left-rail,
+.editor-stage,
+.editor-tabs-row,
+.editor-toolbar,
+.editor-tab.active,
+.changes-rail,
+.changes-tabs,
+.changes-panel,
+.history-panel,
+.changes-summary,
+.change-filters,
+.source-control-actions,
+.changes-list,
+.approvals-list,
+.commit-form,
+.environment-head,
+.environment-summary,
+.environment-stats,
+.environment-primary-action,
+.agents-section,
+.section-head,
+.agent-list,
+.review-center-toolbar,
+.review-center-list,
+.review-center-change,
+.review-center-change-main,
+.workspace-review-scope,
+.workspace-review-head,
+.workspace-review-list,
+.workspace-review-file,
+.workspace-review-more,
+.process-console,
+.process-console-head,
+.process-console-logbar,
+.process-console-output {
+  background-color: #000 !important;
+}
+
+.environment-context-icon,
+.environment-stat,
+.environment-primary-action.ready,
+.agent-columns,
+.agent-coordinator-summary span,
+.review-center-attention-card,
+.review-center-recent-card,
+.review-center-recent-file,
+.workspace-review-mark,
+.workspace-review-action.review,
+.mini-action,
+.filter-chip,
+.commit-form input,
+.process-console-actions select,
+.diff-sync-scroll {
+  background-color: #050505 !important;
+}
+
+.editor-stage,
+.left-rail,
+.changes-rail,
+.review-center,
+.environment-section,
+.agents-section,
+.process-console {
+  border-color: #191919 !important;
+}
+
+.workspace-review-file:hover,
+.workspace-review-more:hover,
+.mini-action:hover,
+.filter-chip:hover,
+.change-row:hover,
+.change-row.active,
+.review-center-change-main:hover,
+.environment-primary-action.ready:hover {
+  background-color: #101010 !important;
+}
+@media (max-width: 700px) { .project-environment-dialog { width: calc(100vw - 16px); max-height: calc(100vh - 16px); } .project-environment-head, .project-environment-body { padding: 16px; } .environment-module-grid { grid-template-columns: 1fr; } .environment-identity-panel { align-items: flex-start; flex-wrap: wrap; } .environment-health-state { margin-left: 58px; } }
 
 * { box-sizing: border-box; }
 html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); }
@@ -51,6 +231,11 @@ body[data-experience="basic"] .basic-only { display: block; }
 #experience-blockers { padding-left: 20px; color: var(--muted); line-height: 1.6; max-height: 190px; overflow-y: auto; }
 .writer-section { flex: 0 0 auto; }
 .writer-body { display: grid; gap: 10px; padding: 4px 14px 16px; }
+.settings-access-section { margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--border-soft); }
+.settings-section-kicker { padding: 0 14px 7px; color: var(--faint); font-size: 10px; font-weight: 700; letter-spacing: .09em; }
+.writer-access-heading { min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.writer-access-badge { flex: none; padding: 3px 7px; border: 1px solid var(--border); border-radius: 4px; color: var(--muted); font: 700 9px "JetBrains Mono", ui-monospace, monospace; letter-spacing: .06em; }
+.writer-access-badge.is-authorized { border-color: #245b43; background: #0d2118; color: var(--green); }
 .writer-body p { margin: 0; color: var(--muted); line-height: 1.5; }
 .writer-body select { width: 100%; min-width: 0; padding: 8px; color: var(--text); background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px; }
 .writer-body .error-copy { color: var(--red); }

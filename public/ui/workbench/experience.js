@@ -36,12 +36,21 @@ export function renderExperience() {
 
   const sessions = view?.sessions || [];
   const writer = sessions.find(session => session.isWriter);
-  $('writer-summary').textContent = view?.writer
-    ? `${writer?.label || 'Previous conversation'} controls changes${writer?.closed ? ' · disconnected' : ''}`
-    : 'Ready for ChatGPT';
-  $('writer-description').textContent = view?.writer
-    ? 'Other conversations can read. Choose a conversation below to transfer write control.'
-    : 'The first edit takes control. Other conversations can still read.';
+  const persistentAccess = Number(view?.authorization?.authorizedPrincipalCount || 0) > 0;
+  $('writer-summary').textContent = persistentAccess
+    ? 'Persistent project access enabled'
+    : view?.writer
+      ? `${writer?.label || 'Previous conversation'} holds the legacy session lease${writer?.closed ? ' · disconnected' : ''}`
+      : 'Persistent project access not established';
+  $('writer-access-badge').textContent = persistentAccess ? 'AUTHORIZED' : 'LEGACY';
+  $('writer-access-badge').classList.toggle('is-authorized', persistentAccess);
+  $('writer-description').textContent = persistentAccess
+    ? 'This installation has persistent project authorization. New ChatGPT conversations do not need to claim or transfer write control; permission mode and approval rules still apply.'
+    : view?.writer
+      ? 'This project still uses the legacy conversation lease. Transfer is available here for recovery; it is not needed once persistent owner authorization is established.'
+      : 'No persistent owner authorization is recorded yet. The first authenticated ChatGPT write can establish project-level access.';
+  $('writer-controls').hidden = persistentAccess;
+  $('writer-runtime-note').hidden = persistentAccess;
   const select = $('writer-session');
   const previous = select.value;
   const open = sessions.filter(session => !session.closed);
@@ -60,7 +69,7 @@ function updateWriterButton() {
   const busy = Boolean(view?.runningProcesses || view?.previewLeased);
   $('writer-take-control').disabled = writerBusy || busy || !$('writer-session').value
     || $('writer-session').value === view?.writer?.sessionId;
-  $('writer-runtime-note').hidden = !busy;
+  $('writer-runtime-note').hidden = !busy || Number(view?.authorization?.authorizedPrincipalCount || 0) > 0;
 }
 
 async function openExperience() {

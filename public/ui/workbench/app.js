@@ -36,6 +36,38 @@ const SYSTEM_ENV_KEYS = [
 const pendingScopes = new Set();
 const pendingEventTaskIds = new Set();
 
+async function loadProjectEnvironment() {
+  const workspace = currentWorkspace();
+  const note = $('environment-detail-note');
+  if (!workspace) throw new Error('Select a workspace before inspecting its environment.');
+  note.textContent = 'Inspecting project files and runtime versions…';
+  const result = await api(`/api/workbench/environment/${encodeURIComponent(workspace.id)}`);
+  const task = currentTask();
+  const git = state.git || {};
+  const changes = state.changes || [];
+  const set = (id, value) => { $(id).textContent = value || '—'; };
+  set('environment-project-name', result.project.name);
+  set('environment-project-path', result.project.path);
+  set('environment-workspace-name', result.project.name);
+  set('environment-execution-mode', task?.execution?.mode === 'worktree' ? 'Isolated worktree' : 'Local checkout');
+  set('environment-availability', result.project.available ? 'Available' : 'Missing / inaccessible');
+  set('environment-git-branch', state.gitError ? 'Unavailable' : git.branch || 'Detached / no branch');
+  set('environment-git-changes', state.gitError ? 'Not available' : `${changes.length} file${changes.length === 1 ? '' : 's'} changed`);
+  set('environment-git-upstream', git.upstream || 'No upstream configured');
+  set('environment-node-version', result.runtime.node);
+  set('environment-npm-version', result.runtime.npm);
+  set('environment-python-version', result.runtime.python);
+  set('environment-platform', result.runtime.platform);
+  set('environment-package-manager', result.dependencies.packageManager);
+  set('environment-manifest', result.dependencies.manifest);
+  set('environment-lockfile', result.dependencies.lockfile);
+  set('environment-node-modules', result.dependencies.nodeModules);
+  const ready = result.project.available && result.dependencies.manifest !== 'Not found' && result.dependencies.nodeModules === 'Present';
+  set('environment-project-health', ready ? 'READY' : 'REVIEW');
+  $('environment-project-health').classList.toggle('is-ready', ready);
+  note.textContent = 'Read-only inspection · .env values and credentials are never read or displayed.';
+}
+
 function modeLabel(mode) {
   if (isBasic()) return mode === 'full' ? 'Full access' : mode === 'auto' ? 'Approve for me' : 'Ask for approval';
   return mode === 'full' ? 'Full access' : mode === 'auto' ? 'Approve for me' : 'Ask for approval';
@@ -1091,10 +1123,18 @@ function setupEvents() {
   $('reload-editor').onclick = () => void reloadActiveEditor().catch(error => setStatus(error.message));
   $('save-editor').onclick = () => void saveActiveEditor().catch(error => setStatus(error.message));
   $('refresh-changes').onclick = () => void loadChanges().then(renderHeader).catch(error => setStatus(error.message));
-  $('environment-refresh').onclick = () => void loadChanges().then(renderHeader).catch(error => setStatus(error.message));
+  $('environment-refresh').onclick = () => void Promise.all([loadChanges().then(renderHeader), loadProjectEnvironment()]).catch(error => setStatus(error.message));
   $('environment-changes').onclick = () => openReviewCenter();
-  $('environment-branch').onclick = () => void openBranchDialog().catch(error => setStatus(error.message));
-  $('environment-primary-action').onclick = () => void runEnvironmentPrimaryAction().catch(error => setStatus(error.message));
+  $('environment-open').onclick = () => {
+    const details = $('environment-inline-details');
+    const opening = details.hidden;
+    details.hidden = !opening;
+    $('environment-open').innerHTML = opening ? 'Close <b>×</b>' : 'Open <b>↗</b>';
+    $('environment-open').setAttribute('aria-expanded', String(opening));
+    if (opening) void loadProjectEnvironment().catch(error => { $('environment-detail-note').textContent = error.message; });
+  };
+  $('environment-open-branches').onclick = () => void openBranchDialog().catch(error => setStatus(error.message));
+  $('environment-open-review').onclick = () => openReviewCenter();
   $('branch-fetch').onclick = () => void fetchBranches().catch(error => {
     $('branch-dialog-error').textContent = error.message;
     $('branch-dialog-error').hidden = false;

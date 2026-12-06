@@ -689,7 +689,7 @@ function renderChanges() {
     return row;
   });
   $('changes-list').replaceChildren(...rows);
-  if (!rows.length) $('changes-list').append(el('p', state.gitError ? 'Agent operation diffs remain available in Activity.' : entries.length ? 'Không có file trong bộ lọc này.' : 'Working tree clean.', 'empty-copy'));
+  if (!rows.length) $('changes-list').append(el('p', state.gitError ? 'Agent operation diffs remain available in Activity.' : entries.length ? 'No files match this filter.' : 'Working tree clean.', 'empty-copy'));
   renderEnvironment();
 }
 
@@ -829,8 +829,8 @@ function renderEnvironment() {
   $('environment-change-meta').textContent = changes
     ? [working ? `${working} working` : '', staged ? `${staged} staged` : ''].filter(Boolean).join(' · ')
     : 'Clean working tree';
-  changesButton.disabled = !state.taskId || changes === 0;
-  changesButton.title = changes ? 'Open these changes in Review Center' : 'Working tree clean';
+  changesButton.disabled = !state.taskId;
+  changesButton.title = changes ? 'Open source control and review changes' : 'Open source control';
   $('environment-mode').textContent = execution.mode === 'worktree' ? 'Worktree' : 'Local';
   $('environment-path').textContent = execution.mode === 'worktree'
     ? (execution.startingRef ? `isolated · from ${execution.startingRef}` : 'isolated worktree')
@@ -1164,7 +1164,7 @@ export async function openOperationReview(id) {
     const diff = el('div', undefined, 'diff-view codex-review-diff');
     const renderedDiff = operationFileDiff(operation, file);
     if (renderedDiff) renderUnifiedDiff(diff, renderedDiff);
-    else diff.append(el('p', file.note || 'Không có text diff.', 'empty-copy'));
+    else diff.append(el('p', file.note || 'No text diff available.', 'empty-copy'));
     block.append(head, diff);
     renderTargets.push({ host: diff, file });
     return block;
@@ -1218,7 +1218,7 @@ export async function openChangeSetReview(id) {
     const diff = el('div', undefined, 'diff-view codex-review-diff');
     const renderedDiff = operationFileDiff(changeSet, file);
     if (renderedDiff) renderUnifiedDiff(diff, renderedDiff);
-    else diff.append(el('p', file.note || 'Không có text diff.', 'empty-copy'));
+    else diff.append(el('p', file.note || 'No text diff available.', 'empty-copy'));
     block.append(head, diff);
     renderTargets.push({ host: diff, file });
     return block;

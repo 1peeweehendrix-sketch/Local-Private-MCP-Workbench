@@ -12,6 +12,13 @@ profiles/*
 .mcp-state/
 .workbench-state/
 .env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
 terminals/
 agent-tools/
 mcps/
@@ -19,3 +26,8 @@ log_console.txt
 *.log
 .DS_Store
 Thumbs.db
+*.backup-*
+/mcp-rollback-test.md
+/mcp-write-test-*.md
+/mieruko-mcp-write-test.md
+/test.md

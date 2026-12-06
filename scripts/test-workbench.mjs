@@ -209,8 +209,10 @@ try {
   assert.doesNotMatch(workbenchHtml, /Task & permissions/);
   assert.match(workbenchHtml, /class="environment-summary"/, 'Environment has a dedicated context summary instead of making the whole card a branch button');
   assert.match(workbenchHtml, /id="environment-status"[^>]*>Ready</, 'Environment exposes a high-level readiness state');
-  assert.match(workbenchHtml, /id="environment-change-meta">Clean working tree</, 'Environment separates working-tree detail from the change count');
-  assert.match(workbenchHtml, /id="environment-sync-state">Up to date</, 'Environment exposes remote sync as its own status');
+  assert.match(workbenchHtml, /id="environment-open"/, 'Environment summary opens the detailed project environment');
+  assert.match(workbenchHtml, /id="project-environment-dialog"/, 'Project Environment has a dedicated workspace dialog');
+  assert.match(workbenchHtml, /03 \/ RUNTIME/, 'Project Environment includes runtime inspection');
+  assert.match(workbenchHtml, /04 \/ DEPENDENCIES/, 'Project Environment includes dependency inspection');
   assert.doesNotMatch(workbenchHtml, /environment-context-button|environment-actions/, 'legacy all-in-one Environment controls are removed');
   assert.match(workbenchHtml, /AGENT COORDINATOR/, 'agent rail is task-oriented instead of only session-oriented');
   assert.match(workbenchHtml, /id="agent-waiting-count"/, 'agent coordinator exposes queued assignments');

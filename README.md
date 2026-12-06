@@ -124,16 +124,17 @@ Windows native UI control is a separate opt-in backend. It requires Windows and 
 
 ## Quick Start
 
-Clone **this fork**:
+Clone the repository shared with you. For a private repository, GitHub must grant your account access before cloning:
 
-```powershell
-git clone https://github.com/Mieruko/MCP_Plugins_With_ChatGPTWeb.git
+```bash
+git clone <PRIVATE_REPOSITORY_URL>
 cd MCP_Plugins_With_ChatGPTWeb
-git checkout v2.0.0
 npm ci
 npm run setup
 npm start
 ```
+
+The commands above work on Linux, macOS, and Windows with Node.js 22+ and Git installed. On Linux, run them in your preferred terminal. The first-run wizard guides you through workspace and connection setup; choose **Local only** if you want to explore the Workbench before connecting ChatGPT.
 
 `npm start` is the normal launcher. On first run it opens a setup wizard, then builds when needed, starts MCP + Workbench, starts the selected tunnel, opens the Workbench, and stops its child processes when you exit. The local Workbench authenticates automatically with a one-time launcher bootstrap and an HttpOnly browser session; users do not need to find or paste an admin token.
 

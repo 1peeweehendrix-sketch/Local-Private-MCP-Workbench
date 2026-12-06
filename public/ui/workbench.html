@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="vi">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -20,7 +20,7 @@
         <span class="context-copy">
           <small id="context-project-label">Project</small>
           <span class="context-title-line">
-            <strong id="workspace-name">Chưa kết nối</strong>
+            <strong id="workspace-name">Not connected</strong>
             <span class="context-separator advanced-only">/</span>
             <strong id="task-name" class="context-task-name advanced-only">No task</strong>
           </span>
@@ -75,24 +75,48 @@
                 <strong id="environment-branch-name">Source control unavailable</strong>
                 <span id="environment-path" class="environment-path">—</span>
               </span>
-              <button id="environment-branch" class="environment-branch-button" type="button" disabled>Branch <b>›</b></button>
+              <button id="environment-open" class="environment-branch-button" type="button">Open <b>↗</b></button>
             </div>
-            <div class="environment-stats">
-              <button id="environment-changes" class="environment-stat" type="button" disabled>
-                <small>Working tree</small>
-                <strong><span id="environment-change-count">0</span> <span id="environment-change-label">changes</span></strong>
-                <span id="environment-change-meta">Clean working tree</span>
-              </button>
-              <div class="environment-stat environment-sync">
-                <small>Sync</small>
-                <strong id="environment-sync-state">Up to date</strong>
-                <span id="environment-sync-meta">—</span>
-              </div>
-            </div>
-            <button id="environment-primary-action" class="environment-primary-action" type="button" disabled>
-              <span id="environment-primary-label">Up to date</span><b>→</b>
+            <button id="environment-changes" class="environment-open-link" type="button" disabled>
+              <span><b id="environment-change-count">0</b> working tree changes</span><span>Open source control →</span>
             </button>
+            <button id="environment-branch" type="button" hidden disabled></button>
+            <span id="environment-change-label" hidden>changes</span><span id="environment-change-meta" hidden></span>
+            <span id="environment-sync-state" hidden></span><span id="environment-sync-meta" hidden></span>
+            <button id="environment-primary-action" type="button" hidden disabled><span id="environment-primary-label"></span></button>
           </div>
+          <section id="environment-inline-details" class="environment-inline-details" aria-label="Project environment details" hidden>
+            <div class="environment-inline-heading"><span>PROJECT ENVIRONMENT</span><strong id="environment-project-health">CHECKING</strong></div>
+            <div class="environment-inline-project">
+              <strong id="environment-project-name">—</strong>
+              <code id="environment-project-path">—</code>
+              <span><small>Workspace</small><b id="environment-workspace-name">—</b></span>
+              <span><small>Execution</small><b id="environment-execution-mode">—</b></span>
+              <span><small>Availability</small><b id="environment-availability">—</b></span>
+            </div>
+            <section class="environment-inline-module">
+              <header><span>01</span><strong>Source control</strong></header>
+              <div><small>Branch</small><b id="environment-git-branch">—</b></div>
+              <div><small>Changes</small><b id="environment-git-changes">—</b></div>
+              <div><small>Upstream</small><b id="environment-git-upstream">—</b></div>
+              <footer><button id="environment-open-branches" type="button">Branches ↗</button><button id="environment-open-review" type="button">Review changes ↗</button></footer>
+            </section>
+            <section class="environment-inline-module">
+              <header><span>02</span><strong>Runtime</strong></header>
+              <div><small>Node.js</small><b id="environment-node-version">—</b></div>
+              <div><small>npm</small><b id="environment-npm-version">—</b></div>
+              <div><small>Python 3</small><b id="environment-python-version">—</b></div>
+              <div><small>Platform</small><b id="environment-platform">—</b></div>
+            </section>
+            <section class="environment-inline-module">
+              <header><span>03</span><strong>Dependencies</strong></header>
+              <div><small>Package manager</small><b id="environment-package-manager">—</b></div>
+              <div><small>Manifest</small><b id="environment-manifest">—</b></div>
+              <div><small>Lockfile</small><b id="environment-lockfile">—</b></div>
+              <div><small>node_modules</small><b id="environment-node-modules">—</b></div>
+            </section>
+            <p id="environment-detail-note" class="environment-detail-note">Read-only project inspection.</p>
+          </section>
         </section>
 
         <section class="rail-section task-brief-section advanced-only">
@@ -105,22 +129,6 @@
               <ul id="task-handoff-next"></ul>
             </div>
             <button id="task-handoff-edit" class="secondary-button compact-action" type="button">Create handoff</button>
-          </div>
-        </section>
-
-        <section class="rail-section writer-section basic-only" aria-label="ChatGPT write control">
-          <div class="section-head"><strong>CHATGPT WRITE CONTROL</strong></div>
-          <div class="writer-body">
-            <strong id="writer-summary">Ready for ChatGPT</strong>
-            <p id="writer-description">The first conversation that changes this project takes write control.</p>
-            <details class="writer-controls">
-              <summary>Choose conversation</summary>
-              <label class="field-label" for="writer-session">Conversation</label>
-              <select id="writer-session"><option value="">Connect a ChatGPT conversation</option></select>
-              <button id="writer-take-control" class="secondary-button" type="button" disabled>Give write control</button>
-            </details>
-            <p id="writer-runtime-note" class="form-help" hidden>Stop running processes and previews before transferring control. Their logs and Stop button are below the editor.</p>
-            <p id="writer-error" class="error-copy" role="alert" hidden></p>
           </div>
         </section>
 
@@ -163,8 +171,8 @@
         </div>
         <div id="editor-empty" class="editor-empty">
           <div class="empty-mark">◇</div>
-          <strong>Chọn một file hoặc change để bắt đầu</strong>
-          <span>Review và Activity mở file hoặc diff ngay trong vùng này.</span>
+          <strong>Select a file or change to get started</strong>
+          <span>Review and Activity open files or diffs in this panel.</span>
         </div>
         <div id="code-view" class="code-view" hidden></div>
         <div id="diff-view" class="diff-view" hidden></div>
@@ -246,7 +254,7 @@
             <button id="unstage-all" class="secondary-button compact-action" type="button" disabled>Unstage all</button>
           </div>
           <div id="changes-list" class="changes-list">
-            <p class="empty-copy">Không có thay đổi.</p>
+            <p class="empty-copy">No changes.</p>
           </div>
           <form id="commit-form" class="commit-form">
             <input id="commit-message" type="text" maxlength="500" placeholder="Commit message" disabled>
@@ -260,9 +268,9 @@
             <button id="create-checkpoint-inline" class="secondary-button compact-action" type="button">+ Checkpoint</button>
           </div>
           <div class="history-group-head"><strong>CHECKPOINTS</strong><span id="checkpoint-count">0</span></div>
-          <div id="checkpoint-list" class="history-list"><p class="empty-copy">Chưa có checkpoint.</p></div>
+          <div id="checkpoint-list" class="history-list"><p class="empty-copy">No checkpoints yet.</p></div>
           <div class="history-group-head"><strong id="history-operations-label">OPERATIONS</strong><span>Undo / Redo</span></div>
-          <div id="operation-history" class="history-list"><p class="empty-copy">Chưa có operation.</p></div>
+          <div id="operation-history" class="history-list"><p class="empty-copy">No operations yet.</p></div>
         </section>
       </aside>
     </main>
@@ -477,6 +485,21 @@
       <button id="workspace-settings-permissions" class="settings-row-button" type="button"><span><strong>Permissions</strong><small id="settings-permission-summary">—</small></span><span>›</span></button>
       <button id="workspace-settings-mcp" class="settings-row-button" type="button"><span><strong>Connections</strong><small id="settings-mcp-summary">ChatGPT, local MCP and upstream servers</small></span><span>›</span></button>
       <button id="workspace-settings-system" class="settings-row-button" type="button"><span><strong>System</strong><small>Environment, project context and diagnostics</small></span><span>›</span></button>
+      <section id="writer-section" class="writer-section basic-only settings-access-section" aria-label="Advanced ChatGPT access control">
+        <div class="settings-section-kicker">ADVANCED · ACCESS CONTROL</div>
+        <div class="writer-body">
+          <div class="writer-access-heading"><strong id="writer-summary">Project access</strong><span id="writer-access-badge" class="writer-access-badge">Checking</span></div>
+          <p id="writer-description">Checking persistent project authorization…</p>
+          <details id="writer-controls" class="writer-controls">
+            <summary>Legacy conversation transfer</summary>
+            <label class="field-label" for="writer-session">Conversation</label>
+            <select id="writer-session"><option value="">Connect a ChatGPT conversation</option></select>
+            <button id="writer-take-control" class="secondary-button" type="button" disabled>Transfer write control</button>
+          </details>
+          <p id="writer-runtime-note" class="form-help" hidden>Stop running processes and previews before transferring control. Their logs and Stop button are below the editor.</p>
+          <p id="writer-error" class="error-copy" role="alert" hidden></p>
+        </div>
+      </section>
       <section class="workspace-danger-zone">
         <div><strong>Remove workspace</strong><small>Remove this project, its tasks and Workbench history. Project files stay on disk.</small></div>
         <button id="workspace-settings-remove" class="danger-button" type="button">Remove</button>
@@ -649,9 +672,9 @@
         <div id="agent-conflict-list" class="agent-conflict-list"></div>
       </section>
       <div class="history-group-head agent-ops-head"><strong>RECENT OPERATIONS</strong><span id="agent-operation-count">0</span></div>
-      <div id="agent-operation-list" class="history-list"><p class="empty-copy">Chưa có operation.</p></div>
+      <div id="agent-operation-list" class="history-list"><p class="empty-copy">No operations yet.</p></div>
       <div class="history-group-head agent-activity-head"><strong>RECENT ACTIVITY</strong><span id="agent-activity-count">0</span></div>
-      <div id="agent-activity-list" class="agent-activity-list"><p class="empty-copy">Chưa có activity.</p></div>
+      <div id="agent-activity-list" class="agent-activity-list"><p class="empty-copy">No activity yet.</p></div>
     </div>
     <div class="dialog-actions">
       <button id="agent-cancel-assignment" class="danger-button" type="button" hidden>Cancel assignment</button>
@@ -725,6 +748,23 @@
       </div>
       <div id="chat-session-grid" class="chat-session-grid"></div>
       <p id="chat-window-status" class="chat-window-status" role="status" aria-live="polite">Select a different task in each slot, then copy its assignment prompt into that ChatGPT window. Verify the exact task ID before coding.</p>
+    </div>
+  </dialog>
+
+  <dialog id="project-environment-dialog" class="app-dialog project-environment-dialog">
+    <div class="project-environment-head">
+      <div><small>WORKSPACE / DEVELOPMENT CONTEXT</small><h2>Project Environment</h2><p>Project identity, source control, runtime and dependencies.</p></div>
+      <div class="project-environment-head-actions"><button id="environment-detail-refresh" class="secondary-button" type="button">Refresh</button><button class="icon-button" data-close-dialog="project-environment-dialog" type="button" aria-label="Close">×</button></div>
+    </div>
+    <div class="project-environment-body">
+      <section class="environment-identity-panel"><div class="environment-identity-mark">⌘</div><div class="environment-identity-copy"><small>ACTIVE PROJECT</small><h3 id="environment-project-name">—</h3><code id="environment-project-path">—</code></div><span id="environment-project-health" class="environment-health-state">CHECKING</span></section>
+      <div class="environment-module-grid">
+        <section class="environment-module"><header><span>01 / PROJECT</span><strong>Identity</strong></header><dl><div><dt>Workspace</dt><dd id="environment-workspace-name">—</dd></div><div><dt>Execution</dt><dd id="environment-execution-mode">—</dd></div><div><dt>Availability</dt><dd id="environment-availability">—</dd></div></dl></section>
+        <section class="environment-module"><header><span>02 / SOURCE CONTROL</span><strong>Git Context</strong></header><dl><div><dt>Branch</dt><dd id="environment-git-branch">—</dd></div><div><dt>Working tree</dt><dd id="environment-git-changes">—</dd></div><div><dt>Upstream</dt><dd id="environment-git-upstream">—</dd></div></dl><button id="environment-open-branches" class="environment-module-action" type="button">Manage branches →</button><br><button id="environment-open-review" class="environment-module-action" type="button">Open Review & Changes →</button></section>
+        <section class="environment-module"><header><span>03 / RUNTIME</span><strong>Execution Stack</strong></header><dl><div><dt>Node.js</dt><dd id="environment-node-version">—</dd></div><div><dt>npm</dt><dd id="environment-npm-version">Not checked</dd></div><div><dt>Python 3</dt><dd id="environment-python-version">Not checked</dd></div><div><dt>Platform</dt><dd id="environment-platform">—</dd></div></dl></section>
+        <section class="environment-module"><header><span>04 / DEPENDENCIES</span><strong>Package Setup</strong></header><dl><div><dt>Package manager</dt><dd id="environment-package-manager">—</dd></div><div><dt>Manifest</dt><dd id="environment-manifest">—</dd></div><div><dt>Lockfile</dt><dd id="environment-lockfile">—</dd></div><div><dt>node_modules</dt><dd id="environment-node-modules">—</dd></div></dl></section>
+      </div>
+      <p id="environment-detail-note" class="environment-detail-note" role="status">Environment checks have not run yet.</p>
     </div>
   </dialog>
 

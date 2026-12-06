@@ -1,5 +1,8 @@
 import fs from "node:fs/promises";
 import path from "node:path";
+import os from "node:os";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import { Router } from "express";
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -74,7 +77,31 @@ export function createWorkbenchRouter(options: { sessionList?: () => McpSessionS
     try { res.json({ ok: true, data: await handler(req) }); }
     catch (error) { res.status(400).json({ ok: false, error: String(error) }); }
   };
+  const probeVersion = async (binary: string, args: string[], cwd: string) => {
+    try {
+      const result = await promisify(execFile)(binary, args, { cwd, timeout: 2500, windowsHide: true, maxBuffer: 4096 });
+      return String(result.stdout || result.stderr || "").trim().split(/\r?\n/)[0] || "Detected";
+    } catch { return "Not installed"; }
+  };
   router.get("/api/workbench", route(() => getWorkbench(options.sessionList?.() || [])));
+  router.get("/api/workbench/environment/:id", route(async req => {
+    const workspace = (await getWorkbench()).workspaces.find(item => item.id === req.params.id);
+    if (!workspace) throw new Error("Unknown workspace");
+    const root = path.resolve(workspace.path);
+    const exists = async (relative: string) => { try { await fs.access(path.join(root, relative)); return true; } catch { return false; } };
+    const [directory, manifest, npm, python, yarnLock, pnpmLock, packageLock, shrinkwrap, modules] = await Promise.all([
+      fs.stat(root).then(value => value.isDirectory()).catch(() => false),
+      exists("package.json"), probeVersion("npm", ["--version"], root), probeVersion("python3", ["--version"], root),
+      exists("yarn.lock"), exists("pnpm-lock.yaml"), exists("package-lock.json"), exists("npm-shrinkwrap.json"), exists("node_modules"),
+    ]);
+    const lockfile = pnpmLock ? "pnpm-lock.yaml" : yarnLock ? "yarn.lock" : packageLock ? "package-lock.json" : shrinkwrap ? "npm-shrinkwrap.json" : "Not found";
+    const packageManager = pnpmLock ? "pnpm" : yarnLock ? "Yarn" : (packageLock || shrinkwrap) ? "npm" : manifest ? "Unspecified" : "Not detected";
+    return {
+      project: { id: workspace.id, name: workspace.name, path: root, available: directory },
+      runtime: { node: process.version, npm, python, platform: `${os.type()} ${os.release()} · ${process.arch}` },
+      dependencies: { packageManager, manifest: manifest ? "package.json" : "Not found", lockfile, nodeModules: modules ? "Present" : "Missing" },
+    };
+  }));
   router.get("/api/workbench/computer", route(async () => {
     const jobs = [];
     if (computerEnabled()) for (const task of (await getWorkbench()).tasks.slice(0, 50)) {

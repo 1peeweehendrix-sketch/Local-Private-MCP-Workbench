@@ -66,7 +66,7 @@ function renderCheckpoints() {
     return card;
   });
   $('checkpoint-list').replaceChildren(...cards);
-  if (!cards.length) $('checkpoint-list').append(el('p', 'Chưa có checkpoint.', 'empty-copy'));
+  if (!cards.length) $('checkpoint-list').append(el('p', 'No checkpoints yet.', 'empty-copy'));
 }
 
 function renderOperations() {
@@ -229,7 +229,7 @@ export async function openCheckpointPreview(id) {
     return row;
   });
   $('checkpoint-files').replaceChildren(...files);
-  if (!files.length) $('checkpoint-files').append(el('p', 'Không có file journal nào cần restore.', 'empty-copy'));
+  if (!files.length) $('checkpoint-files').append(el('p', 'No journal files need to be restored.', 'empty-copy'));
   const effects = plan.externalEffects || [];
   $('checkpoint-effects').replaceChildren();
   if (effects.length) {
