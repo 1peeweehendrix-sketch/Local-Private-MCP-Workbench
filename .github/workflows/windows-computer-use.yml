@@ -29,7 +29,7 @@ jobs:
           cache: npm
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@v10
+        uses: astral-sh/setup-uv@v10.4.2
         with:
           cache-dependency-glob: scripts/computer-windows-requirements.txt
 
