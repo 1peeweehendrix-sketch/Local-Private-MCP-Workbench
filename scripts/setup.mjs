@@ -57,7 +57,8 @@ export function writeEnvValues(root, updates) {
   }
 
   while (lines.length && lines.at(-1) === "") lines.pop();
-  fs.writeFileSync(file, `${lines.join(os.EOL)}${os.EOL}`, "utf8");
+  fs.writeFileSync(file, `${lines.join(os.EOL)}${os.EOL}`, { encoding: "utf8", mode: 0o600 });
+  if (process.platform !== "win32") fs.chmodSync(file, 0o600);
 }
 
 export function findCloudflared(root) {
@@ -326,7 +327,7 @@ export async function runOpenAiTunnelRepair({ root, reason = "unknown" } = {}) {
 export function setupNeeded(root, env = readSetupEnv(root)) {
   if (!fs.existsSync(path.join(root, ".env"))) return true;
   if (env.SETUP_VERSION !== SETUP_VERSION) return true;
-  const mode = String(env.TUNNEL_MODE || "auto").toLowerCase();
+  const mode = String(env.TUNNEL_MODE || "off").toLowerCase();
   if (mode === "openai" && (!env.OPENAI_TUNNEL_ID || !env.OPENAI_TUNNEL_API_KEY)) return true;
   if ((mode === "cloudflare" || mode === "auto") && !findCloudflared(root)) return true;
   return false;
@@ -349,7 +350,7 @@ export async function runInteractiveSetup({ root, launchCwd, force = false } = {
     console.log("  3) Local only               - no public tunnel\n");
 
     const currentMode = String(env.TUNNEL_MODE || "").toLowerCase();
-    const defaultChoice = currentMode === "openai" ? "2" : currentMode === "off" ? "3" : "1";
+    const defaultChoice = currentMode === "openai" ? "2" : currentMode === "cloudflare" ? "1" : "3";
     let choice = (await rl.question(`Tunnel [${defaultChoice}]: `)).trim() || defaultChoice;
     if (!new Set(["1", "2", "3"]).has(choice)) choice = defaultChoice;
 

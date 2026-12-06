@@ -5,11 +5,7 @@ import express from "express";
 import cors from "cors";
 import path from "path";
 
-import {
-  setDefaultCwd,
-  getDefaultCwd,
-  getFullDiskAccess,
-} from "./lib/path-security.js";
+import { setDefaultCwd } from "./lib/path-security.js";
 import {
   consumeSessionTransportError,
   createSessionManager,
@@ -35,6 +31,9 @@ import { LocalOAuthProvider, setOAuthProvider } from "./lib/oauth-provider.js";
 import { mcpAuthRouter } from "@modelcontextprotocol/sdk/server/auth/router.js";
 
 const PORT = parseInt(process.env.PORT || "3000", 10);
+// The MCP endpoint is loopback-only by default. Remote clients should connect
+// through the configured tunnel; LAN exposure must be an explicit opt-in.
+const MCP_HOST = process.env.MCP_HOST?.trim() || "127.0.0.1";
 const ADMIN_PORT = parseInt(process.env.ADMIN_PORT || "3001", 10);
 const SHELL_TIMEOUT = parseInt(process.env.SHELL_TIMEOUT || "120", 10);
 const SESSION_RECOVERY =
@@ -162,15 +161,6 @@ app.get("/health", (_req, res) => {
   res.json({
     status: "ok",
     name: "codex-mcp-server",
-    workspace: workspaceRoot,
-    defaultCwd: getDefaultCwd(),
-    fullMachineAccess: false,
-    fullDiskAccess: getFullDiskAccess(),
-    activeSessions: sessionManager.count(),
-    recoverableSessions: sessionManager.list().length,
-    sessionRecovery: SESSION_RECOVERY,
-    mcpEndpoints: MCP_PATHS,
-    instructions: summarizeInstructionContext(instructionContext),
   });
 });
 
@@ -292,12 +282,13 @@ const adminServer = startAdminServer({
   instructionsPreview: () => instructionContext.instructionsText,
 });
 
-const server = app.listen(PORT, () => {
+const server = app.listen(PORT, MCP_HOST, () => {
   console.log("");
   console.log("========================================");
   console.log("  Codex MCP Server");
   console.log("========================================");
   console.log(`  Local:     http://localhost:${PORT}`);
+  console.log(`  MCP bind:  ${MCP_HOST}`);
   console.log(`  MCP:       http://localhost:${PORT}/`);
   console.log(`  MCP alt:   http://localhost:${PORT}/mcp`);
   console.log(`  Health:    http://localhost:${PORT}/health`);

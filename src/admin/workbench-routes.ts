@@ -477,7 +477,7 @@ export function createWorkbenchRouter(options: { sessionList?: () => McpSessionS
     };
   }));
   router.post("/api/workbench/tasks/:id/git", route(async req => {
-    const body = z.object({ tool: z.string().startsWith("git_"), args: z.record(z.any()).default({}) }).strict().parse(req.body);
+    const body = z.object({ tool: z.string().startsWith("git_"), args: z.record(z.string(), z.any()).default({}) }).strict().parse(req.body);
     const task = (await getWorkbench()).tasks.find(t => t.id === req.params.id);
     if (!task) throw new Error("Unknown task");
     const definitions = gitDefinitions(taskExecutionPath(task));

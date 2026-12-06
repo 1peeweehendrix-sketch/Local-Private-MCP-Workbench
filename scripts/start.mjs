@@ -55,7 +55,7 @@ for (const [key, value] of Object.entries(envFile)) {
 
 // Resolve launcher options only after .env has been loaded. Otherwise values
 // such as TUNNEL_MODE=openai/cloudflare in .env are silently ignored.
-const tunnelMode = String(process.env.TUNNEL_MODE || "auto").trim().toLowerCase();
+const tunnelMode = String(process.env.TUNNEL_MODE || "off").trim().toLowerCase();
 const noOpen = args.has("--no-open") || process.env.OPEN_UI === "0";
 const noTunnel = args.has("--no-tunnel") || tunnelMode === "off";
 const forceCloudflare = args.has("--cloudflare") || tunnelMode === "cloudflare";

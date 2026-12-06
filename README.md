@@ -134,7 +134,7 @@ npm run setup
 npm start
 ```
 
-The commands above work on Linux, macOS, and Windows with Node.js 22+ and Git installed. On Linux, run them in your preferred terminal. The first-run wizard guides you through workspace and connection setup; choose **Local only** if you want to explore the Workbench before connecting ChatGPT.
+The commands above work on Linux, macOS, and Windows with Node.js 22+ and Git installed. On Linux, run them in your preferred terminal. The first-run wizard guides you through workspace and connection setup. **Local only is the secure default**; choose a public tunnel only when you intentionally need remote ChatGPT access.
 
 `npm start` is the normal launcher. On first run it opens a setup wizard, then builds when needed, starts MCP + Workbench, starts the selected tunnel, opens the Workbench, and stops its child processes when you exit. The local Workbench authenticates automatically with a one-time launcher bootstrap and an HttpOnly browser session; users do not need to find or paste an admin token.
 
@@ -477,6 +477,10 @@ GitHub support currently includes:
 GitHub credentials stay with the local `gh` installation. Do not place GitHub tokens in prompts, README files or committed environment files.
 
 ## Permissions and security
+
+### Monaco / DOMPurify note
+
+Monaco Editor 0.58.0 currently bundles DOMPurify 3.4.17 inside its browser files. The npm dependency override to DOMPurify 3.5.1 updates the package dependency tree, but **does not replace Monaco's prebuilt copy**. The current CVE-2026-144292 advisory requires `SAFE_FOR_TEMPLATES` to be enabled and sanitized markup to be reparsed and compiled by a template engine; Monaco's inspected sanitizer path does not enable that option and uses an explicit tag/attribute allowlist. This is a scoped mitigation, not a claim that Monaco's bundled DOMPurify is patched. The security test pins the reviewed bundled version and fails when it changes so the new bundle can be reviewed before release. Prefer an official Monaco release that bundles DOMPurify 3.5.0 or later when available.
 
 Each task has a permission mode:
 

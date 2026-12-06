@@ -155,7 +155,8 @@ export function createAdminRouter(manager: McpUpstreamManager, options: {
         original = await fs.readFile(envPath, "utf-8");
       } catch {}
       const next = serializeDotEnv(values, original || "");
-      await fs.writeFile(envPath, next, "utf-8");
+      await fs.writeFile(envPath, next, { encoding: "utf-8", mode: 0o600 });
+      if (process.platform !== "win32") await fs.chmod(envPath, 0o600);
       for (const [k, v] of Object.entries(values)) {
         process.env[k] = v;
       }
