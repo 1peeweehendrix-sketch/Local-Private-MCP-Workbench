@@ -2,7 +2,6 @@
 
 import "dotenv/config";
 import express from "express";
-import cors from "cors";
 import path from "path";
 
 import { setDefaultCwd } from "./lib/path-security.js";
@@ -100,7 +99,6 @@ const sessionManager = createSessionManager({
 });
 
 const app = express();
-app.use(cors());
 app.use(express.json({ limit: "50mb" }));
 const publicUrl = new URL(process.env.PUBLIC_BASE_URL || `http://127.0.0.1:${PORT}`);
 if (publicUrl.pathname !== "/" || publicUrl.username || publicUrl.password || publicUrl.search || publicUrl.hash) throw new Error("PUBLIC_BASE_URL must be an origin URL without path, credentials, query or fragment");

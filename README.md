@@ -478,6 +478,8 @@ GitHub credentials stay with the local `gh` installation. Do not place GitHub to
 
 ## Permissions and security
 
+The MCP HTTP server does not enable browser CORS by default; the OpenAI Secure MCP Tunnel connects server-to-server and supplies the local MCP Bearer token on its private hop. The local Workbench browser session is validated server-side and expires after seven days, matching its HttpOnly, SameSite=Strict cookie. CORS is not an authentication boundary: MCP and Admin endpoints continue to enforce their own authentication and localhost checks.
+
 ### Monaco / DOMPurify note
 
 Monaco Editor 0.58.0 currently bundles DOMPurify 3.4.17 inside its browser files. The npm dependency override to DOMPurify 3.5.1 updates the package dependency tree, but **does not replace Monaco's prebuilt copy**. The current CVE-2026-144292 advisory requires `SAFE_FOR_TEMPLATES` to be enabled and sanitized markup to be reparsed and compiled by a template engine; Monaco's inspected sanitizer path does not enable that option and uses an explicit tag/attribute allowlist. This is a scoped mitigation, not a claim that Monaco's bundled DOMPurify is patched. The security test pins the reviewed bundled version and fails when it changes so the new bundle can be reviewed before release. Prefer an official Monaco release that bundles DOMPurify 3.5.0 or later when available.

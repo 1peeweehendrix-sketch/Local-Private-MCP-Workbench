@@ -7,7 +7,8 @@ import { getOAuthProvider } from "./oauth-provider.js";
 
 let credentials: { admin: string; mcp: string; ownerId: string };
 let adminBootstrapToken = "";
-const adminSessions = new Set<string>();
+const ADMIN_SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const adminSessions = new Map<string, number>();
 
 function adminSessionCookieName(): string {
   const port = String(process.env.ADMIN_PORT || "local").replace(/[^a-zA-Z0-9_-]/g, "_");
@@ -76,8 +77,12 @@ export function createAdminBrowserSession(providedBootstrapToken: unknown, res: 
   if (!adminBootstrapToken || !checkToken(providedBootstrapToken, adminBootstrapToken)) return false;
   adminBootstrapToken = "";
   const session = randomBytes(32).toString("hex");
-  adminSessions.add(session);
-  res.setHeader("Set-Cookie", `${adminSessionCookieName()}=${encodeURIComponent(session)}; Path=/; HttpOnly; SameSite=Strict; Max-Age=604800`);
+  const expiresAt = Date.now() + ADMIN_SESSION_TTL_MS;
+  for (const [token, expiry] of adminSessions) {
+    if (expiry <= Date.now()) adminSessions.delete(token);
+  }
+  adminSessions.set(session, expiresAt);
+  res.setHeader("Set-Cookie", `${adminSessionCookieName()}=${encodeURIComponent(session)}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${ADMIN_SESSION_TTL_MS / 1000}`);
   return true;
 }
 
@@ -85,7 +90,9 @@ export function requireAdminAuth(req: Request, res: Response, next: NextFunction
   const provided = req.headers.authorization?.replace(/^Bearer /, "") || req.headers["x-admin-token"];
   const bearerOk = checkToken(provided, credentials?.admin || process.env.ADMIN_TOKEN || "");
   const browserSession = cookieValue(req, adminSessionCookieName());
-  const browserOk = Boolean(browserSession && adminSessions.has(browserSession));
+  const sessionExpiresAt = browserSession ? adminSessions.get(browserSession) : undefined;
+  const browserOk = Boolean(sessionExpiresAt && sessionExpiresAt > Date.now());
+  if (browserSession && sessionExpiresAt !== undefined && !browserOk) adminSessions.delete(browserSession);
   if (!bearerOk && !browserOk) { res.status(401).json({ error: "Workbench authentication required" }); return; }
   next();
 }

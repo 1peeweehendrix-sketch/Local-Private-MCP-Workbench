@@ -46,6 +46,7 @@ const env = {
   MCP_UPSTREAM_CONFIG: upstreamConfig,
   MCP_AUTH_TOKEN: "security-test-mcp-token",
   ADMIN_TOKEN: "security-test-admin-token",
+  WORKBENCH_BOOTSTRAP_TOKEN: "security-test-bootstrap-token",
   PUBLIC_BASE_URL: base,
   AUDIT_LOG_PATH: path.join(tmp, "audit.log"),
   CHECKPOINT_PATH: path.join(tmp, "checkpoints"),
@@ -140,6 +141,12 @@ try {
   });
   assert.equal(unauthenticated.status, 401, "MCP endpoint must reject unauthenticated requests");
 
+  const corsProbe = await fetch(`${base}/mcp`, {
+    method: "OPTIONS",
+    headers: { Origin: "https://attacker.example", "Access-Control-Request-Method": "POST", "Access-Control-Request-Headers": "authorization,content-type" },
+  });
+  assert.equal(corsProbe.headers.get("access-control-allow-origin"), null, "MCP server must not grant wildcard or reflected cross-origin access");
+
   const interfaces = Object.values(os.networkInterfaces()).flat().filter(item => item && !item.internal && item.family === "IPv4");
   for (const item of interfaces) {
     assert.equal(await canConnect(item.address, port), false, `default MCP listener unexpectedly reachable on ${item.address}`);
@@ -147,6 +154,7 @@ try {
 
   console.log("PASS: /health exposes only status and service name");
   console.log("PASS: MCP endpoint rejects unauthenticated requests");
+  console.log("PASS: MCP server does not emit permissive CORS headers");
   console.log(`PASS: default MCP listener is loopback-only (${interfaces.length} non-loopback IPv4 interface(s) checked)`);
 } finally {
   await stop();
