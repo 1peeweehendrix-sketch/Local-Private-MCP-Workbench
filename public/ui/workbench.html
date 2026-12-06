@@ -11,12 +11,12 @@
   <div id="app" class="app-shell">
     <header class="topbar">
       <a class="brand" href="workbench.html" aria-label="ChatGPT Local Coder">
-        <span class="brand-mark">◇</span>
+        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"><path d="M12 2 22 12 12 22 2 12 12 2Z"/><path d="M8 12h8M12 8v8"/></svg></span>
         <span class="brand-copy"><strong>ChatGPT Local Coder</strong><small>Local AI coding workspace</small></span>
       </a>
 
       <button id="context-button" class="context-card" type="button" aria-haspopup="dialog">
-        <span class="context-icon">▣</span>
+        <span class="context-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H9l2 2h8.5A1.5 1.5 0 0 1 21 9.5v7a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 16.5z"/><path d="M3.5 10h17"/></svg></span>
         <span class="context-copy">
           <small id="context-project-label">Project</small>
           <span class="context-title-line">
@@ -28,7 +28,7 @@
         </span>
         <span class="context-right">
           <span id="workspace-state" class="workspace-state"><i class="dot"></i>Ready</span>
-          <span class="context-chevron">⌄</span>
+          <span class="context-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m7 10 5 5 5-5"/></svg></span>
         </span>
       </button>
 
@@ -54,7 +54,7 @@
         <strong id="review-change-count" class="review-button-count">0</strong>
         <b id="review-attention-count" class="review-button-attention" hidden>0</b>
       </button>
-      <button id="settings-button" class="icon-button" type="button" title="Settings" aria-label="Settings">⚙</button>
+      <button id="settings-button" class="icon-button" type="button" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.1 1.9-1.8 1.8-1.9-1.1-.1-.1a8 8 0 0 1-1.6.7l-.5 2.2h-2.6l-.5-2.2a8 8 0 0 1-1.6-.7l-.1.1-1.9 1.1-1.8-1.8 1.1-1.9.1-.1a8 8 0 0 1-.7-1.6L4.5 13v-2.6l2.2-.5a8 8 0 0 1 .7-1.6l-.1-.1-1.1-1.9L8 4.5l1.9 1.1.1.1a8 8 0 0 1 1.6-.7l.5-2.2h2.6l.5 2.2a8 8 0 0 1 1.6.7l.1-.1 1.9-1.1 1.8 1.8-1.1 1.9-.1.1a8 8 0 0 1 .7 1.6l2.2.5V13l-2.2.5a8 8 0 0 1-.7 1.5Z"/></svg></button>
     </header>
 
     <main class="workspace-layout">
@@ -62,11 +62,11 @@
         <section class="rail-section environment-section">
           <div class="section-head environment-head">
             <strong>ENVIRONMENT</strong>
-            <button id="environment-refresh" class="icon-button small" type="button" title="Refresh environment">↻</button>
+            <button id="environment-refresh" class="icon-button small" type="button" title="Refresh environment" aria-label="Refresh environment"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9a7 7 0 0 1 11.6-2L20 12M4 12l2.8 5a7 7 0 0 0 11.6-2"/></svg></button>
           </div>
           <div class="environment-card">
             <div class="environment-summary">
-              <span class="environment-context-icon">⑂</span>
+              <span class="environment-context-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="5" r="2"/><circle cx="17" cy="19" r="2"/><circle cx="7" cy="19" r="2"/><path d="M7 7v10M17 17v-2a4 4 0 0 0-4-4H11a4 4 0 0 1-4-4"/></svg></span>
               <span class="environment-context-copy">
                 <span class="environment-context-kicker">
                   <small id="environment-mode">Local</small>
@@ -120,7 +120,7 @@
         </section>
 
         <section class="rail-section task-brief-section advanced-only">
-          <div class="section-head"><strong>TASK BRIEF</strong><button id="task-brief-edit" class="icon-button small" type="button" title="Edit task description">✎</button></div>
+          <div class="section-head"><strong>TASK BRIEF</strong><button id="task-brief-edit" class="icon-button small" type="button" title="Edit task description" aria-label="Edit task description"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 5 5 5M4 20l4.2-.9L19 8.3a2.1 2.1 0 0 0-3-3L5.2 16.1 4 20Z"/></svg></button></div>
           <div class="task-brief-body">
             <p id="task-description" class="task-description">Add a description so every agent starts with the same scope.</p>
             <div id="task-handoff-card" class="task-handoff-card" hidden>
@@ -170,7 +170,7 @@
           </div>
         </div>
         <div id="editor-empty" class="editor-empty">
-          <div class="empty-mark">◇</div>
+          <div class="empty-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square"><path d="m8 8-4 4 4 4m8-8 4 4-4 4m-2-11-4 14"/></svg></div>
           <strong>Select a file or change to get started</strong>
           <span>Review and Activity open files or diffs in this panel.</span>
         </div>
@@ -212,7 +212,7 @@
         <section id="changes-panel" class="changes-panel">
           <div class="changes-summary">
             <div><strong id="change-summary-title">No changes</strong><span id="change-summary-sub">Working tree clean</span></div>
-            <button id="refresh-changes" class="icon-button small" type="button" title="Refresh changes">↻</button>
+            <button id="refresh-changes" class="icon-button small" type="button" title="Refresh changes" aria-label="Refresh changes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9a7 7 0 0 1 11.6-2L20 12M4 12l2.8 5a7 7 0 0 0 11.6-2"/></svg></button>
           </div>
           <div id="approvals-inline" class="approvals-inline" hidden>
             <div class="attention-head"><strong>NEEDS ATTENTION</strong><span id="approval-count">0</span></div>
@@ -221,7 +221,7 @@
           <section id="workspace-review-scope" class="workspace-review-scope" hidden>
             <div class="workspace-review-head">
               <div class="workspace-review-identity">
-                <span class="workspace-review-mark" aria-hidden="true">+</span>
+                <span class="workspace-review-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>
                 <div class="workspace-review-copy">
                   <small id="workspace-review-kicker">WORKSPACE REVIEW</small>
                   <strong id="workspace-review-title">Edited 0 files</strong>
@@ -334,7 +334,7 @@
     <div class="dialog-head"><div><small id="context-kicker">WORKSPACE CONTEXT</small><h2 id="context-heading">Workspace & tasks</h2></div><button class="icon-button" data-close-dialog="context-dialog" type="button">×</button></div>
     <div class="dialog-body context-dialog-body">
       <section class="context-workspace-summary">
-        <div class="context-summary-icon">▣</div>
+        <div class="context-summary-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H9l2 2h8.5A1.5 1.5 0 0 1 21 9.5v7a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 16.5z"/><path d="M3.5 10h17"/></svg></div>
         <div class="context-summary-copy"><small>CURRENT WORKSPACE</small><strong id="context-workspace-name">—</strong><code id="context-workspace-path">—</code></div>
       </section>
       <section class="context-section advanced-only">
@@ -355,7 +355,7 @@
   <dialog id="add-workspace-dialog" class="app-dialog workspace-dialog">
     <div class="dialog-head workspace-dialog-head">
       <div class="workspace-dialog-title">
-        <div class="workspace-dialog-mark">▱</div>
+        <div class="workspace-dialog-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H9l2 2h8.5A1.5 1.5 0 0 1 21 9.5v7a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 16.5z"/><path d="M12 11v5m-2.5-2.5h5"/></svg></div>
         <div><small>WORKSPACE</small><h2 id="add-workspace-heading">Add workspace</h2><p id="add-workspace-subtitle">Open a local project folder or clone a Git repository.</p></div>
       </div>
       <button class="icon-button workspace-dialog-close" data-close-dialog="add-workspace-dialog" type="button" aria-label="Close">×</button>

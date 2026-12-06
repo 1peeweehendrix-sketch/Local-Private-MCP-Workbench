@@ -1,7 +1,7 @@
 import { api } from './api.js';
 import { state, currentTask, currentWorkspace, isBasic, resetTaskView } from './state.js';
 import { renderExperience, setupExperience } from './experience.js';
-import { $, basename, el, setStatus } from './dom.js';
+import { $, basename, el, icon, setStatus } from './dom.js';
 import { hasUnsavedEditorChanges, reconcileEditorState, reloadActiveEditor, resetEditor, saveActiveEditor } from './editor.js';
 import { closeReviewCenter, commitStaged, createBranch, decideCurrentOperation, fetchBranches, loadChanges, loadConnections, openBranchDialog, openReviewCenter, reviewNextChange, runEnvironmentPrimaryAction, setAgentFilter, setChangeFilter, setReviewCenterFilter, showChangesTab, stageAllChanges, stageReviewedChanges, unstageAllChanges } from './changes.js';
 import { loadAgents } from './agents.js';
@@ -152,7 +152,7 @@ function buildContextTaskRow(task, current = false) {
     el('small', detail),
   );
   row.append(
-    el('i', '', 'context-list-marker'),
+    icon('task', 'context-list-marker'),
     copy,
     el('span', modeLabel(task.policy.mode), 'context-list-meta'),
   );
@@ -193,7 +193,7 @@ function renderContextPanels() {
     const copy = el('span', undefined, 'context-list-copy');
     copy.append(el('strong', item.name || basename(item.path)), el('small', missing ? `${workspaceAvailabilityLabel(item)} · ${item.path}` : item.path));
     row.append(
-      el('i', '', `context-list-marker${missing ? ' attention-dot' : ''}`),
+      icon('folder', `context-list-marker${missing ? ' attention-dot' : ''}`),
       copy,
       el('span', missing ? workspaceAvailabilityLabel(item) : item.experience === 'basic' ? 'Basic' : `${count} task${count === 1 ? '' : 's'}`, 'context-list-meta'),
     );

@@ -1,3 +1,86 @@
+/* SL Terminal icon language: monochrome outline, square geometry, no decorative fills. */
+.ui-icon,
+.brand-mark svg,
+.context-icon svg,
+.context-chevron svg,
+.environment-context-icon svg,
+.icon-button svg,
+.empty-mark svg,
+.workspace-review-mark svg,
+.context-summary-icon svg,
+.workspace-dialog-mark svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.brand-mark svg { width: 26px; height: 26px; stroke-width: 1.45; }
+.context-icon svg { width: 18px; height: 18px; }
+.context-chevron svg { width: 14px; height: 14px; }
+.environment-context-icon svg { width: 19px; height: 19px; }
+.icon-button svg { width: 16px; height: 16px; }
+.empty-mark svg { width: 30px; height: 30px; stroke-width: 1.45; }
+.workspace-review-mark svg { width: 17px; height: 17px; }
+.context-summary-icon svg,
+.workspace-dialog-mark svg { width: 21px; height: 21px; }
+.context-list-marker {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  padding: 6px;
+  border: 1px solid #242424;
+  border-radius: 4px;
+  color: #b9b9b9;
+  background: #050505;
+}
+.context-list-marker.attention-dot { color: var(--yellow); border-color: #4a3c1e; }
+.brand-mark { display: grid; place-items: center; width: 30px; height: 30px; color: #d4d4d4; }
+.context-icon,
+.environment-context-icon,
+.context-summary-icon,
+.workspace-dialog-mark,
+.workspace-review-mark {
+  display: grid;
+  place-items: center;
+  border: 1px solid #242424;
+  border-radius: 4px;
+  background: #050505;
+  color: #c5c5c5;
+}
+.context-icon { width: 32px; height: 32px; }
+.environment-context-icon { width: 34px; height: 34px; }
+.context-summary-icon,
+.workspace-dialog-mark { width: 38px; height: 38px; }
+.workspace-review-mark { width: 34px; height: 34px; }
+.context-card,
+.environment-card,
+.context-workspace-summary,
+.workspace-picker-card,
+.task-workspace-summary,
+.environment-inline-module,
+.agent-conflict-card,
+.review-center-recent-card {
+  border-radius: 4px;
+  box-shadow: none;
+}
+.context-card { background: #050505; border-color: #202020; }
+.context-card:hover { background: #090909; border-color: #343434; }
+
+.context-list-button { border-radius: 3px; }
+.icon-button { display: inline-grid; place-items: center; }
+.icon-button.small { min-width: 28px; min-height: 28px; }
+.icon-button:hover { background: #111; }
+.brand-mark, .context-icon, .environment-context-icon,
+.context-summary-icon, .workspace-dialog-mark, .workspace-review-mark,
+.context-list-marker { color: #c5c5c5; }
+button svg { pointer-events: none; }
 :root {
   color-scheme: dark;
   --bg: #000000;
@@ -1119,3 +1202,56 @@ button.environment-stat:disabled { cursor: default; }
   .statusbar { font-size: 10px; }
   .statusbar #status-mcp { display: none; }
 }
+
+/* Final icon sizing overrides after component and responsive rules. */
+.brand-mark { display: grid; place-items: center; width: 30px; height: 30px; color: #d4d4d4; }
+.brand-mark svg { display: block; width: 26px; height: 26px; }
+.context-icon { display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid #242424; border-radius: 4px; background: #050505; color: #c5c5c5; }
+.context-icon svg { display: block; width: 18px; height: 18px; }
+.context-chevron svg { display: block; width: 14px; height: 14px; }
+.environment-context-icon { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid #242424; border-radius: 4px; background: #050505; color: #c5c5c5; }
+.environment-context-icon svg { display: block; width: 19px; height: 19px; }
+.icon-button { display: inline-grid; place-items: center; }
+.icon-button svg { display: block; width: 16px; height: 16px; }
+.empty-mark svg { display: block; width: 30px; height: 30px; }
+.workspace-review-mark { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid #242424; border-radius: 4px; background: #050505; color: #c5c5c5; }
+.workspace-review-mark svg { display: block; width: 17px; height: 17px; }
+.context-summary-icon, .workspace-dialog-mark { display: grid; place-items: center; width: 38px; height: 38px; border: 1px solid #242424; border-radius: 4px; background: #050505; color: #c5c5c5; }
+.context-summary-icon svg, .workspace-dialog-mark svg { display: block; width: 21px; height: 21px; }
+.context-list-marker { display: grid; place-items: center; width: 30px; height: 30px; flex: none; padding: 6px; border: 1px solid #242424; border-radius: 4px; background: #050505; color: #c5c5c5; }
+.context-list-marker svg { display: block; width: 16px; height: 16px; }
+.context-list-marker.attention-dot { color: var(--yellow); border-color: #4a3c1e; }
+button svg { pointer-events: none; }
+.context-card, .environment-card, .context-workspace-summary, .workspace-picker-card,
+.task-workspace-summary, .environment-inline-module, .agent-conflict-card,
+.review-center-recent-card { border-radius: 4px; box-shadow: none; }
+.context-card { background: #050505; border-color: #202020; }
+.context-card:hover { background: #090909; border-color: #343434; }
+
+/* Compact SL Terminal type scale: slightly smaller, tighter and more even. */
+:root {
+  --text-xs: 10px;
+  --text-sm: 11px;
+  --text-md: 12px;
+  --text-base: 13px;
+  --text-lg: 15px;
+  --text-xl: 17px;
+  font-size: var(--text-md);
+  line-height: 1.45;
+}
+.brand-copy strong,
+.context-title-line strong,
+.review-center-head strong,
+.dialog-head h2,
+.workspace-dialog-title h2 { line-height: 1.2; }
+.project-environment-head h2 { font-size: 20px; line-height: 1.2; }
+.environment-identity-copy h3 { font-size: 16px; line-height: 1.25; }
+.integration-summary strong { font-size: 16px; line-height: 1.2; }
+.workspace-dialog-title p,
+.project-environment-head p { line-height: 1.4; }
+.context-copy,
+.environment-card,
+.review-center-card-copy,
+.review-center-change-copy,
+.workspace-picker-card,
+.task-workspace-summary { line-height: 1.4; }
