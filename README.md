@@ -259,6 +259,7 @@ The Workbench can inspect configured upstream servers and includes import flows 
 - npm;
 - Git for Git features;
 - GitHub CLI (`gh`) for GitHub PR / Issue features;
+- Homebrew on macOS when you want the setup wizard to install Cloudflare or OpenAI tunnel clients automatically;
 - Windows PowerShell for the included Windows helper scripts;
 - Docker Desktop / Docker Engine only when you explicitly enable the Docker workspace sandbox.
 
@@ -274,7 +275,7 @@ npm run setup
 npm start
 ```
 
-The commands above work on Linux, macOS, and Windows with Node.js 22+ and Git installed. On Linux, run them in your preferred terminal. The first-run wizard guides you through workspace and connection setup. **Local only is the secure default**; choose a public tunnel only when you intentionally need remote ChatGPT access.
+The commands above work on Linux, macOS, and Windows with Node.js 22+ and Git installed. On macOS, use Terminal or another POSIX shell. Homebrew is required only if you want the wizard to install Cloudflare or OpenAI tunnel clients for you; install it from [brew.sh](https://brew.sh). The first-run wizard guides you through workspace and connection setup. **Local only is the secure default**; choose a public tunnel only when you intentionally need remote ChatGPT access.
 
 **Windows PowerShell note:** If PowerShell blocks `npm` with an `npm.ps1 cannot be loaded` error, use the commands below instead. This does not require changing the PowerShell Execution Policy.
 
@@ -291,7 +292,7 @@ For other npm commands, use `npm.cmd` in place of `npm` (for example, `npm.cmd r
 The first-run wizard asks for the workspace and one connection mode:
 
 - **1 — Cloudflare Quick Tunnel** — quick setup; the wizard can install `cloudflared` automatically. Use ChatGPT **Server URL + OAuth**. The public URL changes each run.
-- **2 — OpenAI Secure MCP Tunnel · Recommended (Windows)** — stable tunnel identity. The wizard installs `tunnel-client`, asks for Tunnel ID / Runtime API key / optional organization ID, and validates basic tunnel access. The Runtime key needs **Tunnels Read + Use**. Use ChatGPT **Tunnel + No Auth**. Follow the [complete option 2 guide](#option-2-setup) below.
+- **2 — OpenAI Secure MCP Tunnel** — stable tunnel identity. The wizard installs `tunnel-client` (Homebrew on macOS, the bundled client on Linux, or the Windows installer), asks for Tunnel ID / Runtime API key / optional organization ID, and validates basic tunnel access. The Runtime key needs **Tunnels Read + Use**. Use ChatGPT **Tunnel + No Auth**. Follow the [complete option 2 guide](#option-2-setup) below.
 - **3 — Local only** — Workbench/MCP stay local and no public tunnel is started.
 
 The wizard creates/updates `.env` for you. Reconfigure at any time with:
@@ -331,16 +332,23 @@ If a default port is already in use, the launcher automatically selects a nearby
 
 #### Option 2 — OpenAI Secure MCP Tunnel (Recommended)
 
-This is the recommended connection for Windows users with access to OpenAI tunnels. You keep the same Tunnel ID between launches. The option 2 installer in this repository currently requires **Windows and PowerShell**; use option 1 or 3 on other operating systems.
+This connection works on macOS, Linux, and Windows and keeps the same Tunnel ID between launches. On macOS, the supported installation path is the official OpenAI Homebrew tap. On Linux, this repository uses its bundled Linux client. On Windows, it uses the PowerShell installer.
 
 ##### 1. Prepare the machine and OpenAI access
 
-Install Node.js 22+ (including npm) and Git, then open a new PowerShell terminal and check:
+Install Node.js 22+ (including npm) and Git. On macOS, install [Homebrew](https://brew.sh) first; OpenAI's supported tunnel-client installation is:
 
-```powershell
+```bash
+brew install openai/tools/tunnel-client
+```
+
+The Workbench setup wizard runs this command automatically when the client is missing. Check your development tools in Terminal:
+
+```bash
 node --version
 npm --version
 git --version
+brew --version
 ```
 
 Docker and GitHub CLI are optional; neither is required to install this tunnel connection.
@@ -358,15 +366,16 @@ Keep the Runtime key private. Enter it only into the local setup prompt; the wiz
 
 ##### 3. Install this release and run the wizard
 
-For a new installation:
+For a new installation from the current development branch:
 
-```powershell
+```bash
 git clone https://github.com/1peeweehendrix-sketch/Local-Private-MCP-Workbench.git
 cd Local-Private-MCP-Workbench
-git checkout v2.0.0
 npm ci
 npm run setup
 ```
+
+On macOS, the wizard installs `openai/tools/tunnel-client` through Homebrew. The formula includes the matching tunnel client and Cloudflared companion. Directly downloaded OpenAI release archives are not the supported macOS path; use the official Homebrew tap to avoid Gatekeeper issues. macOS support is being introduced on `main` and will be included in the next tagged release.
 
 Answer the prompts as follows:
 
@@ -382,7 +391,7 @@ Answer the prompts as follows:
 | Save configuration anyway? | Appears only if validation fails. Choose `n`, correct the reported access issue, then run setup again. |
 | Open Workbench automatically? | Press Enter to accept `Y` on a fresh installation. |
 
-The wizard installs `bin/tunnel-client.exe`, validates tunnel metadata access, and saves the configuration to `.env`. `Tunnel metadata access OK.` checks **Read** access; actual **Use** access is checked when the tunnel runs. `npm run setup` finishes after configuration; start the service in the next step.
+The wizard installs or locates the platform's `tunnel-client` (Homebrew on macOS, the bundled executable on Linux, or `bin/tunnel-client.exe` on Windows), validates tunnel metadata access, and saves the configuration to `.env`. `Tunnel metadata access OK.` checks **Read** access; actual **Use** access is checked when the tunnel runs. `npm run setup` finishes after configuration; start the service in the next step.
 
 ##### 4. Start Workbench and the tunnel
 
@@ -390,7 +399,7 @@ The wizard installs `bin/tunnel-client.exe`, validates tunnel metadata access, a
 npm start
 ```
 
-The launcher builds the project when needed, starts the MCP server and local Workbench, generates the tunnel profile, and starts `tunnel-client`. Keep this terminal open while using ChatGPT. You do not need a second terminal running `openai-tunnel.bat`.
+The launcher builds the project when needed, starts the MCP server and local Workbench, generates the tunnel profile, and starts `tunnel-client`. Keep this terminal open while using ChatGPT. Windows users do not need a second terminal running `openai-tunnel.bat`.
 
 Workbench opens automatically with local browser authentication. Use the addresses printed in the terminal: defaults are MCP `http://localhost:3000` and Workbench `http://127.0.0.1:3001/ui/workbench.html`, but occupied ports are adjusted automatically. Detailed launcher output is saved in `.runtime-logs/npm-start.log`.
 

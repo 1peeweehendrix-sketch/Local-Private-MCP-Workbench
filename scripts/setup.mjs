@@ -80,8 +80,22 @@ function cloudflaredAssetName() {
 export async function installCloudflared(root) {
   const existing = findCloudflared(root);
   if (existing) return existing;
+
+  if (process.platform === "darwin") {
+    const brew = spawnSync("which", ["brew"], { encoding: "utf8" });
+    if (brew.status !== 0) {
+      throw new Error("Homebrew is required to install cloudflared on macOS. Install it from https://brew.sh, then rerun setup.");
+    }
+    console.log("  Installing cloudflared with Homebrew...");
+    const install = spawnSync("brew", ["install", "cloudflared"], { cwd: root, env: process.env, stdio: "inherit" });
+    if (install.status !== 0) throw new Error("Homebrew could not install cloudflared.");
+    const check = spawnSync("which", ["cloudflared"], { encoding: "utf8" });
+    if (check.status !== 0) throw new Error("cloudflared was installed but is not available on PATH. Restart your terminal and rerun setup.");
+    return check.stdout.trim() || "cloudflared";
+  }
+
   const asset = cloudflaredAssetName();
-  if (!asset) throw new Error("Automatic cloudflared install is currently supported on Windows and Linux only.");
+  if (!asset) throw new Error("Automatic cloudflared install is currently supported on Windows, macOS, and Linux.");
 
   const url = `https://github.com/cloudflare/cloudflared/releases/latest/download/${asset}`;
   const dir = path.join(root, "bin");
@@ -166,6 +180,36 @@ function openUrl(url) {
 }
 
 export function installOpenAiTunnelClient(root) {
+  if (process.platform === "darwin") {
+    let binary = spawnSync("which", ["tunnel-client"], { encoding: "utf8" });
+    if (binary.status !== 0) {
+      const brew = spawnSync("which", ["brew"], { encoding: "utf8" });
+      if (brew.status !== 0) {
+        throw new Error("Homebrew is required for OpenAI Secure MCP Tunnel on macOS. Install it from https://brew.sh, then rerun setup.");
+      }
+      console.log("  Installing OpenAI tunnel-client with the official Homebrew tap...");
+      const install = spawnSync("brew", ["install", "openai/tools/tunnel-client"], {
+        cwd: root,
+        env: process.env,
+        stdio: "inherit",
+      });
+      if (install.status !== 0) throw new Error("Homebrew could not install OpenAI tunnel-client.");
+      binary = spawnSync("which", ["tunnel-client"], { encoding: "utf8" });
+    }
+    let executable = binary.status === 0 ? binary.stdout.trim() : "";
+    if (!executable) {
+      const prefix = spawnSync("brew", ["--prefix", "openai/tools/tunnel-client"], { encoding: "utf8" });
+      if (prefix.status === 0) {
+        const candidate = path.join(prefix.stdout.trim(), "bin", "tunnel-client");
+        if (fs.existsSync(candidate)) executable = candidate;
+      }
+    }
+    if (!executable) throw new Error("OpenAI tunnel-client was installed but could not be located. Check your Homebrew PATH.");
+    const check = spawnSync(executable, ["--version"], { encoding: "utf8" });
+    if (check.status !== 0) throw new Error("OpenAI tunnel-client failed its version check.");
+    return executable;
+  }
+
   if (process.platform === "linux") {
     const binary = path.join(root, "bin", "openai-tunnel-linux", "tunnel-client");
     if (!fs.existsSync(binary)) {
@@ -187,7 +231,7 @@ export function installOpenAiTunnelClient(root) {
   }
 
   if (process.platform !== "win32") {
-    throw new Error("OpenAI Secure MCP Tunnel is supported here on Linux and Windows only.");
+    throw new Error("OpenAI Secure MCP Tunnel is not supported on this operating system.");
   }
 
   const result = spawnSync("powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", path.join(root, "openai-tunnel.ps1"), "-Install"], {
@@ -346,7 +390,7 @@ export async function runInteractiveSetup({ root, launchCwd, force = false } = {
   try {
     console.log("\nThe Replace - first-time setup\n");
     console.log("  1) Cloudflare Quick Tunnel  - quick setup, OAuth works, public URL changes each run");
-    console.log("  2) OpenAI Secure MCP Tunnel - RECOMMENDED (Windows), stable tunnel, needs Tunnel ID + Runtime API key");
+    console.log("  2) OpenAI Secure MCP Tunnel - stable tunnel, needs Tunnel ID + Runtime API key (macOS/Linux/Windows)");
     console.log("  3) Local only               - no public tunnel\n");
 
     const currentMode = String(env.TUNNEL_MODE || "").toLowerCase();

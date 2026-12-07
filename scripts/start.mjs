@@ -210,7 +210,7 @@ async function startOpenAiTunnel(port, onRepairableFailure) {
   let commandArgs;
   let childEnv = { ...process.env };
 
-  if (process.platform === "linux") {
+  if (process.platform === "linux" || process.platform === "darwin") {
     const binary = installOpenAiTunnelClient(root);
 
     // The MCP token is passed only through the child environment.
@@ -236,7 +236,7 @@ async function startOpenAiTunnel(port, onRepairableFailure) {
 
     const healthPort = await freePort(Number(process.env.OPENAI_TUNNEL_HEALTH_PORT || 18080));
     const profileDir = path.join(root, "profiles");
-    const profileFile = path.join(profileDir, "linux-openai.yaml");
+    const profileFile = path.join(profileDir, process.platform === "darwin" ? "macos-openai.yaml" : "linux-openai.yaml");
 
     fs.mkdirSync(profileDir, { recursive: true, mode: 0o700 });
 
@@ -292,7 +292,7 @@ async function startOpenAiTunnel(port, onRepairableFailure) {
       "-Force",
     ];
   } else {
-    throw new Error("OpenAI Secure MCP Tunnel is supported here on Linux and Windows only.");
+    throw new Error("OpenAI Secure MCP Tunnel is not supported on this operating system.");
   }
 
   const child = spawn(command, commandArgs, {
